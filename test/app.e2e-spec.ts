@@ -34,7 +34,7 @@ describe('AppController (e2e)', () => {
       .get('/')
       .expect(200)
       .expect((res) => {
-        expect(res.text).toContain('StayNest');
+        expect(res.text).toContain('HaoDHOME');
       });
   });
 

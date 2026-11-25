@@ -129,7 +129,7 @@
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-teal text-white shadow-soft">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
           </span>
-          <span class="text-xl font-extrabold tracking-tight text-slate-900">Stay<span class="text-brand-teal">Nest</span></span>
+          <span class="text-xl font-extrabold tracking-tight text-slate-900">Hao<span class="text-brand-teal">DHOME</span></span>
         </a>
         <nav class="hidden items-center gap-7 lg:flex">${nav}</nav>
         <div class="flex items-center gap-2">${userMenu}</div>
@@ -174,7 +174,7 @@
     if (darkBtn) {
       darkBtn.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
-        try { localStorage.setItem('staynest_dark', isDark ? '1' : '0'); } catch (_) {}
+        try { localStorage.setItem('haodhome_dark', isDark ? '1' : '0'); } catch (_) {}
         syncDarkIcon();
       });
     }
@@ -310,7 +310,7 @@
   }
 
   // Ap dung che do toi da luu
-  try { if (localStorage.getItem('staynest_dark') === '1') document.documentElement.classList.add('dark'); } catch (_) {}
+  try { if (localStorage.getItem('haodhome_dark') === '1') document.documentElement.classList.add('dark'); } catch (_) {}
 
   window.UI = {
     esc, fmtVND, fmtDate, initial, showToast,

@@ -1,5 +1,5 @@
 /**
- * chat.js — Widget chat AI tư vấn homestay (StayNest)
+ * chat.js — Widget chat AI tư vấn homestay (HaoDHOME)
  * - Nút nổi góc phải dưới, mở panel chat.
  * - Gọi POST /chat, lưu lịch sử hội thoại.
  * - Không yêu cầu đăng nhập.
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const HISTORY_KEY = 'staynest_chat_history';
+  const HISTORY_KEY = 'HaoDHOME_chat_history';
 
   function loadHistory() {
     try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }

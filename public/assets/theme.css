@@ -1,0 +1,70 @@
+/* HaoDHOME — các giá trị thiết kế dùng chung (theo DESIGN.md) */
+:root {
+  --hd-teal: #0D9488;
+  --hd-teal-dark: #0F766E;
+  --hd-teal-deep: #0B6E64;
+  --hd-teal-soft: #F0FDFA;
+  --hd-rose: #F43F5E;
+  --hd-rose-dark: #BE123C;
+  --hd-rose-soft: #FFF1F2;
+  --hd-bg: #F8FAFC;
+  --hd-surface: #FFFFFF;
+  --hd-text: #1E293B;
+  --hd-muted: #64748B;
+  --hd-border: #E2E8F0;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+::selection {
+  background: var(--hd-teal-soft);
+  color: var(--hd-teal-deep);
+}
+
+/* Viền rõ ràng khi dùng bàn phím — hỗ trợ người dùng không dùng chuột */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 3px solid rgba(13, 148, 136, 0.35);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Thẻ phòng: nâng nhẹ khi hover, ảnh phóng to theo DESIGN.md */
+.room-card {
+  transition: transform 200ms ease, box-shadow 200ms ease;
+}
+.room-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 20px 40px -12px rgba(15, 23, 42, 0.16);
+}
+.card-img { transition: transform 200ms ease; }
+.group:hover .card-img { transform: scale(1.06); }
+
+/* Thanh cuộn gọn nhẹ */
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--hd-teal); }
+
+/* Chế độ tối: nền chữ dễ đọc hơn */
+.dark body { background: #0F172A; color: #E2E8F0; }
+
+/* Người dùng không muốn hiệu ứng: hiện nội dung ngay, không chờ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

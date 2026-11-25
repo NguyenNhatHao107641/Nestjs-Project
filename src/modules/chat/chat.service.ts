@@ -170,7 +170,7 @@ export class ChatService {
       // Gợi ý nới điều kiện
       const fallback = rooms.slice().sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 3);
       if (fallback.length === 0) {
-        return 'Hiện chưa có phòng khả dụng trong hệ thống. Bạn có thể xem danh sách trên trang chủ StayNest nhé.';
+        return 'Hiện chưa có phòng khả dụng trong hệ thống. Bạn có thể xem danh sách trên trang chủ HaoDHOME nhé.';
       }
       const list = fallback
         .map((r) => `• ${r.name} — ${r.address?.city || 'Việt Nam'} | ${fmt(r.pricePerNight)}/đêm | sức chứa ${r.capacity} khách | ★ ${r.rating ?? 5}`)

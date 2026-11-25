@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Đơn đặt phòng của tôi — StayNest</title>
+  <title>Đơn đặt phòng của tôi — HaoDHOME</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230D9488'/%3E%3Cpath d='M5 12l7-6 7 6M7.5 11v7h3.5v-4h2v4h3.5v-7' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -12,13 +12,14 @@
   <script>
     tailwind.config = { darkMode: "class",
       theme: { extend: {
-        colors: { brand: { teal: '#0D9488', 'teal-dark': '#0F766E', 'teal-soft': '#F0FDFA', rose: '#F43F5E', 'rose-soft': '#FFF1F2' } },
+        colors: { brand: { teal: '#0D9488', 'teal-deep': '#0B6E64', 'teal-dark': '#0F766E', 'teal-soft': '#F0FDFA', rose: '#F43F5E', 'rose-dark': '#BE123C', 'rose-soft': '#FFF1F2' } },
         fontFamily: { sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
         boxShadow: { soft: '0 4px 24px -6px rgba(15, 23, 42, 0.08)', lift: '0 20px 40px -12px rgba(15, 23, 42, 0.16)', bar: '0 12px 40px -8px rgba(15, 23, 42, 0.18)' },
       } },
     };
   </script>
-</head>
+  <link rel="stylesheet" href="assets/theme.css" />
+  </head>
 
 <body class="min-h-screen bg-slate-50 font-sans text-slate-800 antialiased dark:bg-slate-900 dark:text-slate-100">
   <div id="appHeader" class="sticky top-0 z-40 w-full border-b border-slate-100 bg-white/85 backdrop-blur-md"></div>
@@ -33,7 +34,7 @@
 
     <!-- Bộ lọc trạng thái -->
     <div class="mb-8 flex gap-3 overflow-x-auto pb-1">
-      <button class="filter-tab rounded-full bg-brand-teal px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-all duration-200" data-status="">Tất cả</button>
+      <button class="filter-tab rounded-full bg-brand-teal-dark px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-all duration-200" data-status="">Tất cả</button>
       <button class="filter-tab rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand-teal hover:text-brand-teal" data-status="pending">Chờ xác nhận</button>
       <button class="filter-tab rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand-teal hover:text-brand-teal" data-status="confirmed">Đã xác nhận</button>
       <button class="filter-tab rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand-teal hover:text-brand-teal" data-status="completed">Hoàn thành</button>
@@ -56,7 +57,7 @@
       </span>
       <h3 id="emptyTitle" class="mt-5 text-xl font-extrabold text-slate-900">Chưa có đơn đặt phòng nào</h3>
       <p class="mx-auto mt-2 max-w-sm text-sm text-slate-500">Khám phá hàng ngàn homestay đáng yêu và thực hiện chuyến đi đầu tiên của bạn!</p>
-      <a href="index.html" class="mt-6 inline-block rounded-xl bg-brand-teal px-8 py-3 text-sm font-bold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-teal-dark hover:shadow-lift">Khám phá ngay</a>
+      <a href="index.html" class="mt-6 inline-block rounded-xl bg-brand-teal-dark px-8 py-3 text-sm font-bold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-teal-deep hover:shadow-lift">Khám phá ngay</a>
     </div>
   </main>
 
@@ -104,7 +105,7 @@
           <img src="${UI.esc(img)}" alt="${UI.esc(room?.name || '')}" class="h-32 w-full rounded-2xl object-cover sm:h-24 sm:w-36" />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
-              <h3 class="truncate text-base font-extrabold text-slate-900">${UI.esc(room?.name || 'Phòng StayNest')}</h3>
+              <h3 class="truncate text-base font-extrabold text-slate-900">${UI.esc(room?.name || 'Phòng HaoDHOME')}</h3>
               ${UI.bookingBadge(b.status)}
               <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">${payLabel}</span>
             </div>
@@ -123,7 +124,7 @@
             <p class="text-lg font-extrabold text-slate-900">${UI.fmtVND(b.totalPrice)}</p>
             <div class="flex gap-2">
               ${room?._id ? `<a href="room.html?id=${room._id}" class="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-bold text-slate-600 transition-all duration-200 hover:border-brand-teal hover:text-brand-teal">Xem phòng</a>` : ''}
-              ${canCancel ? `<button data-booking-id="${b._id}" class="cancel-btn rounded-xl border border-brand-rose/30 bg-brand-rose-soft px-3.5 py-2 text-xs font-bold text-brand-rose transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-rose hover:text-white">Hủy đơn</button>` : ''}
+              ${canCancel ? `<button data-booking-id="${b._id}" class="cancel-btn rounded-xl border border-brand-rose/30 bg-brand-rose-soft px-3.5 py-2 text-xs font-bold text-brand-rose-dark transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-rose-dark hover:text-white">Hủy đơn</button>` : ''}
             </div>
           </div>
         </article>`;
@@ -147,10 +148,10 @@
     // Bộ lọc
     document.querySelectorAll('.filter-tab').forEach(tab => tab.addEventListener('click', () => {
       document.querySelectorAll('.filter-tab').forEach(t => {
-        t.classList.remove('bg-brand-teal', 'text-white', 'shadow-soft');
+        t.classList.remove('bg-brand-teal-dark', 'text-white', 'shadow-soft');
         t.classList.add('bg-white', 'text-slate-600', 'ring-1', 'ring-slate-200');
       });
-      tab.classList.add('bg-brand-teal', 'text-white', 'shadow-soft');
+      tab.classList.add('bg-brand-teal-dark', 'text-white', 'shadow-soft');
       tab.classList.remove('bg-white', 'text-slate-600', 'ring-1', 'ring-slate-200');
       currentFilter = tab.dataset.status;
       render();
@@ -165,5 +166,8 @@
     })();
   </script>
   <script src="assets/chat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollTrigger.min.js"></script>
+  <script src="assets/motion.js"></script>
 </body>
 </html>

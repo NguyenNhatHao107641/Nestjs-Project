@@ -332,7 +332,7 @@ export class BookingsService {
       },
     });
     await transporter.sendMail({
-      from: process.env.SMTP_FROM || 'StayNest <noreply@staynest.com>',
+      from: process.env.SMTP_FROM || 'HaoDHOME <noreply@HaoDHOME.com>',
       to,
       subject,
       html,
