@@ -52,6 +52,17 @@ svg[fill="none"][stroke="currentColor"] {
   vertical-align: 2px;
 }
 
+/* Thanh lọc phòng gọn trên màn hình nhỏ */
+@media (max-width: 640px) {
+  body { padding-bottom: 88px; }
+  #categoryBar { gap: 6px !important; }
+  #categoryBar .category {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    font-size: 11px !important;
+  }
+}
+
 /* Viền rõ ràng khi dùng bàn phím — hỗ trợ người dùng không dùng chuột */
 a:focus-visible,
 button:focus-visible,
