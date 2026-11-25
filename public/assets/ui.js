@@ -68,7 +68,7 @@
     ].join('');
 
     const guestActions = `
-      <a href="auth.html?mode=login${location.search.includes('next=') ? location.search.slice(location.search.indexOf('next=')) : ''}"
+      <a href="auth.html?mode=login${location.search.includes('next=') ? '&' + location.search.slice(location.search.indexOf('next=')) : ''}"
          class="hidden rounded-full px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:bg-slate-100 sm:block">Đăng nhập</a>
       <a href="auth.html?mode=register"
          class="rounded-full border border-brand-teal px-5 py-2.5 text-sm font-bold text-brand-teal transition-all duration-200 hover:bg-brand-teal-soft">Đăng ký</a>`;

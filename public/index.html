@@ -288,7 +288,8 @@
 
       <div class="thin-scroll flex-1 overflow-y-auto px-6 py-6">
         <div class="flex items-center gap-4 rounded-2xl bg-slate-50 p-4">
-          <img id="summaryRoomImg" class="h-16 w-20 rounded-xl object-cover bg-slate-200" alt="Ảnh phòng" />
+          <img id="summaryRoomImg" class="h-16 w-20 rounded-xl object-cover bg-slate-200" alt="Ảnh phòng"
+            src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&h=600&q=80" />
           <div class="min-w-0 flex-1">
             <p id="summaryRoomName" class="truncate text-sm font-bold text-slate-900"></p>
             <p id="summaryRoomMeta" class="mt-0.5 text-xs text-slate-500"></p>
@@ -643,7 +644,7 @@
 
     // ═══════════ Validation ═══════════
     const rules = {
-      fCheckIn: { test: v => v !== '' && new Date(v) >= new Date(iso(today)), msg: 'Ngày nhận phòng phải từ hôm nay trở đi.' },
+      fCheckIn: { test: v => v !== '' && v >= localISO(new Date()), msg: 'Ngày nhận phòng phải từ hôm nay trở đi.' },
       fCheckOut: { test: v => v !== '' && nights() >= 1, msg: 'Ngày trả phòng phải sau ngày nhận phòng ít nhất 1 đêm.' },
     };
     function setError(inputId, msg) {

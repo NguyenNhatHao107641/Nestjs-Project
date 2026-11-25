@@ -131,6 +131,7 @@ export class RoomsService {
   async findByHost(hostId: string): Promise<RoomDocument[]> {
     return this.roomModel
       .find({ hostId: new Types.ObjectId(hostId) })
+      .populate('hostId', 'fullName email phoneNumber avatar')
       .sort({ createdAt: -1 })
       .exec();
   }

@@ -32,6 +32,7 @@ export class FavoritesService {
     const roomIds = favorites.map((f) => f.roomId);
     return this.roomModel
       .find({ _id: { $in: roomIds } })
+      .populate('hostId', 'fullName email phoneNumber avatar')
       .sort({ createdAt: -1 })
       .exec();
   }
