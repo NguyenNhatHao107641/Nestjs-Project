@@ -1,7 +1,7 @@
 # 📚 Hướng Dẫn Thuyết Trình Dự Án — Homestay Booking
 
 > Tài liệu này giúp nhóm 3 người **chia việc, học và thuyết trình** về dự án
-> **Website Quản lý và Đặt phòng Homestay / Khách sạn** (NestJS + MongoDB + Frontend HaoDHOME).
+> **Website Quản lý và Đặt phòng Homestay / Khách sạn** (NestJS + MongoDB + Frontend HD Home).
 > Mỗi thành viên phụ trách 1 phần, có thể đọc và trình bày độc lập, nhưng các phần
 > liên kết với nhau qua luồng dữ liệu.
 
@@ -15,12 +15,12 @@
 | Kiến trúc | Modular & MVC (NestJS), MongoDB (Mongoose), REST + GraphQL |
 | Vai trò người dùng | Admin, Host (chủ nhà), Customer (khách) |
 | Tính năng chính | Đăng ký/đăng nhập JWT, CRUD phòng, lọc phòng nâng cao, đặt phòng (chống trùng lịch), quản lý đơn, đánh giá, phòng yêu thích, lịch trống, rate limiting |
-| Frontend | Multi-page HTML tĩnh (HaoDHOME) phục vụ bởi chính NestJS, Tailwind CDN, JS thuần |
+| Frontend | Multi-page HTML tĩnh (HD Home) phục vụ bởi chính NestJS, Tailwind CDN, JS thuần |
 | Tài liệu API | Swagger `/api/docs`, GraphQL Playground `/graphql` |
 | Seed demo | `admin@/host@/customer@homestay.com` — mật khẩu `123456` |
 
 **Luồng tổng thể (tóm tắt 1 câu):**
-> Client (HaoDHOME) → REST/GraphQL → NestJS (Guards/Pipes/Interceptors) → Service → Mongoose → MongoDB.
+> Client (HD Home) → REST/GraphQL → NestJS (Guards/Pipes/Interceptors) → Service → Mongoose → MongoDB.
 
 ---
 

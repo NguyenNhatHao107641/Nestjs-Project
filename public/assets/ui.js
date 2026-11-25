@@ -68,7 +68,7 @@
       <a href="auth.html?mode=login${location.search.includes('next=') ? location.search.slice(location.search.indexOf('next=')) : ''}"
          class="hidden rounded-full px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:bg-slate-100 sm:block">Đăng nhập</a>
       <a href="auth.html?mode=register"
-         class="rounded-full bg-brand-rose px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift hover:bg-rose-600 active:translate-y-0">Đăng ký</a>`;
+         class="rounded-full border border-brand-teal px-5 py-2.5 text-sm font-bold text-brand-teal transition-all duration-200 hover:bg-brand-teal-soft">Đăng ký</a>`;
 
     const userMenu = u ? `
       <div class="relative" id="userMenuWrap">
@@ -129,7 +129,7 @@
           <span class="grid h-10 w-10 place-items-center rounded-xl bg-brand-teal text-white shadow-soft">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
           </span>
-          <span class="text-xl font-extrabold tracking-tight text-slate-900">Hao<span class="text-brand-teal">DHOME</span></span>
+          <span class="text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">HD <span class="text-brand-teal">Home</span></span>
         </a>
         <nav class="hidden items-center gap-7 lg:flex">${nav}</nav>
         <div class="flex items-center gap-2">${userMenu}</div>
@@ -174,7 +174,7 @@
     if (darkBtn) {
       darkBtn.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
-        try { localStorage.setItem('haodhome_dark', isDark ? '1' : '0'); } catch (_) {}
+        try { localStorage.setItem('hdhome_dark', isDark ? '1' : '0'); } catch (_) {}
         syncDarkIcon();
       });
     }
@@ -310,7 +310,7 @@
   }
 
   // Ap dung che do toi da luu
-  try { if (localStorage.getItem('haodhome_dark') === '1') document.documentElement.classList.add('dark'); } catch (_) {}
+  try { if (localStorage.getItem('hdhome_dark') === '1') document.documentElement.classList.add('dark'); } catch (_) {}
 
   window.UI = {
     esc, fmtVND, fmtDate, initial, showToast,

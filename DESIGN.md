@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: HaoDHOME
-description: Bộ nhận diện giao diện cho website đặt phòng homestay HaoDHOME (backend NestJS, giao diện HTML tĩnh phục vụ từ thư mục public/).
+name: HD Home
+description: Bộ nhận diện giao diện cho website đặt phòng homestay HD Home (backend NestJS, giao diện HTML tĩnh phục vụ từ thư mục public/).
 colors:
   primary: "#0D9488"
   primary-dark: "#0F766E"
@@ -111,7 +111,7 @@ components:
 
 ## Overview
 
-HaoDHOME là website tìm kiếm và đặt phòng homestay/khách sạn bằng tiếng Việt. Cảm giác thiết kế: ấm cúng, sạch sẽ, đáng tin cậy và thân thiện với gia đình. Màu xanh teal tạo cảm giác an tâm, tin cậy; màu hồng dùng có chừng mực cho các điểm nhấn cảm xúc (yêu thích) và hành động cần chú ý (hủy đơn). Giao diện ưu tiên điện thoại trước, sau đó mở rộng lên máy tính.
+HD Home là website tìm kiếm và đặt phòng homestay/khách sạn bằng tiếng Việt. Cảm giác thiết kế: ấm cúng, sạch sẽ, đáng tin cậy và thân thiện với gia đình. Màu xanh teal tạo cảm giác an tâm, tin cậy; màu hồng dùng có chừng mực cho các điểm nhấn cảm xúc (yêu thích) và hành động cần chú ý (hủy đơn). Giao diện ưu tiên điện thoại trước, sau đó mở rộng lên máy tính.
 
 Nền tảng hiện tại: Tailwind CSS qua CDN, cấu hình màu nằm trong mỗi file HTML tại `public/`, font Plus Jakarta Sans tải từ Google Fonts. Không cần framework frontend để áp dụng bộ nhận diện này.
 
@@ -171,6 +171,8 @@ Nguyên tắc: bóng mờ và nhạt, không dùng bóng đen gắt. Một thẻ
 - Trạng thái tải: skeleton nhấp nháy chu kỳ 1,5 giây hoặc vòng xoay màu teal.
 - Thông báo (toast): mờ dần sau 3 giây, không chặn thao tác.
 - Luôn tôn trọng `prefers-reduced-motion`: người dùng không muốn hiệu ứng thì nội dung hiện ngay lập tức.
+- Trang chủ dùng một timeline duy nhất: header → tiêu đề → kỳ vọng → form tìm kiếm. Thẻ phòng hiện theo lô khi cuộn (`ScrollTrigger.batch`), ảnh hero parallax rất nhẹ, nút chat vào sau 1,2 giây.
+- Trên điện thoại có thanh CTA cố định dưới cùng ("Tìm & đặt thử miễn phí"); nút chat được ẩn khi còn ở đầu trang để không che CTA.
 - Hiệu ứng dùng chung nằm ở `public/assets/motion.js`; nếu CDN GSAP lỗi, trang vẫn hiển thị bình thường.
 
 ## Voice & Content Strategy
@@ -198,6 +200,7 @@ Nguyên tắc: bóng mờ và nhạt, không dùng bóng đen gắt. Một thẻ
 - Giữ cùng một kiểu bo góc, bóng và khoảng cách trên mọi trang.
 
 **Không nên:**
+- Không đặt nhiều hơn một CTA chính trong phần đầu trang. Chủ nhà, đăng ký là liên kết phụ.
 - Không dùng màu hồng làm nền cho đoạn văn dài.
 - Không dùng bóng đen đậm, không lạm dụng hiệu ứng GSAP dài hoặc lặp lại.
 - Không hiển thị lỗi kỹ thuật thô (mã lỗi, stack trace) cho người dùng.

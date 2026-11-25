@@ -1,6 +1,6 @@
-# Phần 3 — Frontend HaoDHOME & Tích hợp (Thành viên 3)
+# Phần 3 — Frontend HD Home & Tích hợp (Thành viên 3)
 
-> **Phạm vi:** Giao diện web đa trang (HaoDHOME) phục vụ bởi chính NestJS, các asset JS dùng chung
+> **Phạm vi:** Giao diện web đa trang (HD Home) phục vụ bởi chính NestJS, các asset JS dùng chung
 > (api/auth/ui), phân quyền hiển thị theo vai trò, phân trang/phòng yêu thích/lịch trống phía client,
 > cổng GraphQL, tài liệu dự án và test (unit/e2e). TV3 tập trung demo tích hợp; không cần trình bày sâu toàn bộ nghiệp vụ backend.
 
@@ -31,7 +31,7 @@ docs/ARCHITECTURE.md, BUGS.md, WORKLOG.md, presentation/*
 test/ (app.e2e-spec.ts, *.spec.ts)
 ```
 
-## 3. Frontend HaoDHOME — tổng quan
+## 3. Frontend HD Home — tổng quan
 
 - **Multi-page HTML tĩnh**, không build step. Tailwind qua CDN, JS thuần (vanilla).
 - NestJS phục vụ qua `app.useStaticAssets(join(process.cwd(), 'public'), { index: 'index.html' })` với `NestExpressApplication`.

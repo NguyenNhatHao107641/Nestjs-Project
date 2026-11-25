@@ -121,7 +121,7 @@ flowchart TD
 
 ---
 
-## 🖥️ Frontend — HaoDHOME (thư mục `public/`)
+## 🖥️ Frontend — HD Home (thư mục `public/`)
 
 Frontend là bộ trang HTML tĩnh đa trang (multi-page) được chính server NestJS phục vụ tại `/`
 qua `app.useStaticAssets(join(process.cwd(), 'public'), { index: 'index.html' })` trong `main.ts`

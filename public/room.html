@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Chi tiết phòng — HaoDHOME</title>
+  <title>Chi tiết phòng — HD Home</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230D9488'/%3E%3Cpath d='M5 12l7-6 7 6M7.5 11v7h3.5v-4h2v4h3.5v-7' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -227,7 +227,7 @@
   </main>
 
   <footer class="border-t border-slate-100 bg-white py-10 text-center text-xs text-slate-400">
-    © 2026 HaoDHOME Vietnam — Dữ liệu trực tiếp từ API NestJS + MongoDB
+    © 2026 HD Home Vietnam — Dữ liệu trực tiếp từ API NestJS + MongoDB
   </footer>
 
   <script src="assets/api.js"></script>
@@ -273,7 +273,7 @@
     function showError(msg) { hide('#loading'); show('#errorState'); $('#errorMsg').textContent = msg; }
 
     function renderRoom() {
-      document.title = room.name + ' — HaoDHOME';
+      document.title = room.name + ' — HD Home';
       $('#bcCity').textContent = room.address?.city || 'Việt Nam';
       $('#bcName').textContent = room.name;
       $('#roomTitle').textContent = room.name;
@@ -317,7 +317,7 @@
         </span>
         <div class="min-w-0">
           <p class="truncate text-sm font-extrabold text-slate-900">${UI.esc(host.fullName)}</p>
-          <p class="mt-0.5 text-xs text-slate-500">${UI.esc(host.email || 'Chủ homestay HaoDHOME')}</p>
+          <p class="mt-0.5 text-xs text-slate-500">${UI.esc(host.email || 'Chủ homestay HD Home')}</p>
         </div>
         <span class="ml-auto rounded-full bg-brand-teal-soft px-3 py-1.5 text-[11px] font-bold text-brand-teal">Chủ nhà đã xác minh</span>` : '';
 
@@ -471,7 +471,7 @@
           </span>
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <p class="text-sm font-extrabold text-slate-900">${UI.esc(cust?.fullName || 'Khách HaoDHOME')}</p>
+              <p class="text-sm font-extrabold text-slate-900">${UI.esc(cust?.fullName || 'Khách HD Home')}</p>
               <span class="flex text-amber-400">${'★'.repeat(r.rating)}<span class="text-slate-200">${'★'.repeat(5 - r.rating)}</span></span>
               <span class="text-xs text-slate-400">${UI.fmtDate(r.createdAt)}</span>
             </div>

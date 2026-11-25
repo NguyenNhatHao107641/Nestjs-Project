@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HaoDHOME — Tìm kiếm & Đặt phòng Homestay</title>
+  <title>HD Home — Tìm kiếm & Đặt phòng Homestay</title>
 
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230D9488'/%3E%3Cpath d='M5 12l7-6 7 6M7.5 11v7h3.5v-4h2v4h3.5v-7' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -69,17 +69,18 @@
       <div class="max-w-2xl">
         <span class="inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-brand-teal shadow-soft backdrop-blur">
           <svg class="h-3.5 w-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10 1l2.6 5.3 5.9.9-4.3 4.1 1 5.8L10 14.4l-5.2 2.7 1-5.8L1.5 7.2l5.9-.9L10 1z"/></svg>
-          Homestay đã được xác minh trên hệ thống
+          Đặt thử miễn phí · Không cần thẻ tín dụng
         </span>
         <h1 class="mt-6 text-4xl font-extrabold leading-[1.15] tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem]">
-          Tìm nơi nghỉ chân<br />
-          <span class="text-brand-teal">đúng nghĩa "ngôi nhà thứ hai"</span>
+          Tìm homestay ưng ý<br />
+          <span class="text-brand-teal">trong 30 giây.</span>
         </h1>
         <p id="heroSub" class="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-          Đặt phòng homestay, villa & bungalow trên toàn Việt Nam. Xác nhận tức thì, miễn phí hủy trong 24 giờ.
+          Chọn phòng, chọn ngày, xác nhận tức thì. Không mất phí, không ràng buộc — hủy miễn phí trong 24h.
         </p>
-        <!-- Nút theo vai trò: guest → Trở thành chủ nhà; host/admin → Đăng phòng -->
-        <div id="heroRoleCta" class="mt-6 flex gap-3"></div>
+        <p id="trustProof" class="mt-3 text-xs font-semibold text-slate-500">Đang tải homestay thật từ hệ thống…</p>
+        <!-- Vai trò khác được đẩy xuống dạng link chữ, không cạnh tranh CTA chính -->
+        <div id="heroRoleCta" class="mt-4"></div>
       </div>
 
       <!-- ── Floating Search Bar ── -->
@@ -140,7 +141,7 @@
               <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
               </svg>
-              <span class="hidden md:inline">Tìm phòng</span>
+              <span>Tìm &amp; đặt thử</span>
             </button>
           </div>
 
@@ -169,6 +170,10 @@
             </div>
           </details>
         </form>
+
+        <p class="mt-3 px-1 text-xs font-semibold text-slate-500">
+          ✓ Không cần tài khoản để xem giá &nbsp;·&nbsp; ✓ Không cần thẻ để giữ phòng &nbsp;·&nbsp; ✓ Hủy miễn phí trong 24h
+        </p>
 
         <div class="mt-4 flex flex-wrap items-center gap-2 px-1">
           <span class="text-xs font-semibold text-slate-500">Gợi ý:</span>
@@ -225,7 +230,7 @@
             <span class="grid h-9 w-9 place-items-center rounded-xl bg-brand-teal-dark text-white">
               <svg class="h-[18px] w-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg>
             </span>
-            <span class="text-lg font-extrabold text-slate-900">Hao<span class="text-brand-teal">DHOME</span></span>
+            <span class="text-lg font-extrabold text-slate-900 dark:text-white">HD <span class="text-brand-teal">Home</span></span>
           </a>
           <p class="mt-4 max-w-xs text-sm leading-relaxed text-slate-500">
             Nền tảng đặt phòng homestay hàng đầu Việt Nam — kết nối bạn với những không gian lưu trú đáng yêu nhất.
@@ -257,7 +262,7 @@
         </div>
       </div>
       <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-slate-100 pt-8 text-xs text-slate-400 sm:flex-row">
-        <p>© 2026 HaoDHOME Vietnam. Bảo lưu mọi quyền.</p>
+        <p>© 2026 HD Home Vietnam. Bảo lưu mọi quyền.</p>
         <div class="flex gap-6 font-medium">
           <a href="#" class="transition-colors duration-200 hover:text-slate-700">Điều khoản</a>
           <a href="#" class="transition-colors duration-200 hover:text-slate-700">Quyền riêng tư</a>
@@ -339,8 +344,8 @@
         </form>
 
         <div id="loginBlock" class="mt-6 hidden rounded-2xl border border-slate-200 bg-slate-50 p-5">
-          <h3 class="text-sm font-extrabold text-slate-900">Bạn cần đăng nhập để đặt phòng</h3>
-          <p class="mt-1 text-xs text-slate-500">Tài khoản demo: <code class="rounded bg-slate-200 px-1.5 py-0.5 font-semibold">customer@homestay.com</code> / <code class="rounded bg-slate-200 px-1.5 py-0.5 font-semibold">123456</code></p>
+          <h3 class="text-sm font-extrabold text-slate-900">Chỉ còn 1 bước — giữ phòng của bạn</h3>
+          <p class="mt-1 text-xs text-slate-500">Ngày và phòng đã được giữ sẵn. Đăng nhập để xác nhận; tài khoản demo: <code class="rounded bg-slate-200 px-1.5 py-0.5 font-semibold">customer@homestay.com</code> / <code class="rounded bg-slate-200 px-1.5 py-0.5 font-semibold">123456</code></p>
           <div class="mt-4 space-y-3">
             <input id="loginEmail" type="email" placeholder="Email" autocomplete="username"
               class="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition-all duration-200 focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20" />
@@ -379,12 +384,23 @@
     const $ = (s) => document.querySelector(s);
     const $$ = (s) => [...document.querySelectorAll(s)];
 
-    // Ngày mặc định
-    const today = new Date();
-    const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
-    const iso = (d) => d.toISOString().split('T')[0];
-    ['#searchCheckIn', '#fCheckIn'].forEach(s => { $(s).min = iso(today); $(s).value = iso(today); });
-    ['#searchCheckOut', '#fCheckOut'].forEach(s => { $(s).min = iso(tomorrow); $(s).value = iso(tomorrow); });
+    // Ngày mặc định: luôn ở tương lai (theo giờ địa phương, tránh lệch UTC)
+    const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const offsetDate = (n) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); };
+    const checkInDefault = localISO(offsetDate(1));
+    const checkOutDefault = localISO(offsetDate(2));
+    ['#searchCheckIn', '#fCheckIn'].forEach(s => { $(s).min = checkInDefault; $(s).value = checkInDefault; });
+    ['#searchCheckOut', '#fCheckOut'].forEach(s => { $(s).min = checkOutDefault; $(s).value = checkOutDefault; });
+
+    // Giữ ngày trả luôn sau ngày nhận
+    ['#searchCheckIn', '#fCheckIn'].forEach((s) => $(s).addEventListener('change', (e) => {
+      const next = offsetDate(2);
+      const min = e.target.value || checkInDefault;
+      ['#searchCheckOut', '#fCheckOut'].forEach((o) => {
+        $(o).min = min;
+        if ($(o).value <= min) $(o).value = localISO(next > new Date(min) ? next : new Date(new Date(min).getTime() + 86400000));
+      });
+    }));
 
     const state = {
       rooms: [],
@@ -434,6 +450,10 @@
         state.rooms = Array.isArray(payload) ? payload : (payload.items || []);
         state.total = Array.isArray(payload) ? payload.length : (payload.total || 0);
         state.totalPages = Array.isArray(payload) ? 1 : (payload.totalPages || 1);
+        const reviewCount = state.rooms.reduce((n, r) => n + (Number(r.totalReviews) || 0), 0);
+        const ratingSum = state.rooms.reduce((n, r) => n + (Number(r.rating) || 0) * (Number(r.totalReviews) || 0), 0);
+        const avgRating = reviewCount ? (ratingSum / reviewCount).toFixed(1) : '5.0';
+        $('#trustProof').textContent = `${state.total} homestay thật · ${reviewCount} đánh giá ${avgRating}★ · đặt không cần thẻ`;
         renderRooms();
         renderPagination();
         if (state.rooms.length === 0) {
@@ -660,7 +680,8 @@
 
       if (!Auth.isLogged()) {
         $('#loginBlock').classList.remove('hidden');
-        $('#loginBlock').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (window.gsap) window.gsap.from('#loginBlock', { y: 14, autoAlpha: 0, duration: 0.35, ease: 'power2.out' });
+        setTimeout(() => $('#loginBlock').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
         return;
       }
       await submitBooking();
@@ -733,8 +754,8 @@
       const box = $('#heroRoleCta');
       if (!Auth.isLogged()) {
         box.innerHTML = `
-          <a href="auth.html?mode=register&role=host" class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-slate-800 shadow-soft ring-1 ring-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift hover:ring-brand-teal hover:text-brand-teal">
-            🏠 Trở thành chủ homestay
+          <a href="auth.html?mode=register&role=host" class="text-xs font-semibold text-slate-500 underline decoration-brand-teal/40 underline-offset-4 transition-colors duration-200 hover:text-brand-teal">
+            Bạn là chủ nhà? Đăng phòng miễn phí →
           </a>`;
       } else if (Auth.isHostOrAdmin()) {
         box.innerHTML = `
@@ -766,6 +787,26 @@
       }
       await UI.favorites.load();
       await loadRooms();
+    })();
+  </script>
+  <div id="hdStickyCta">
+    <button type="button" id="hdStickySearch">Tìm &amp; đặt thử miễn phí</button>
+  </div>
+  <script>
+    (function () {
+      const bar = document.getElementById('hdStickyCta');
+      const form = document.getElementById('searchForm');
+      if (!bar || !form) return;
+      const sync = () => {
+        const r = form.getBoundingClientRect();
+        bar.classList.toggle('show', window.scrollY > 260 && r.bottom < 80);
+      };
+      window.addEventListener('scroll', sync, { passive: true });
+      document.getElementById('hdStickySearch').addEventListener('click', () => {
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => document.getElementById('searchLocation').focus(), 450);
+      });
+      sync();
     })();
   </script>
   <script src="assets/chat.js"></script>

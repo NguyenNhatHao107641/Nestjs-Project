@@ -14,7 +14,7 @@ async function bootstrap() {
   // Bật CORS cho phép các ứng dụng Frontend kết nối
   app.enableCors();
 
-  // Bài 14: Phục vụ Frontend tĩnh (thư mục public/) — "/" trả về trang chủ HaoDHOME
+  // Bài 14: Phục vụ Frontend tĩnh (thư mục public/) — "/" trả về trang chủ HD Home
   // express.static chạy trước router của Nest: file tồn tại → trả file, không tìm thấy → next() tới REST API
   app.useStaticAssets(join(process.cwd(), 'public'), { index: 'index.html' });
 

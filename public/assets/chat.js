@@ -1,5 +1,5 @@
 /**
- * chat.js — Widget chat AI tư vấn homestay (HaoDHOME)
+ * chat.js — Widget chat AI tư vấn homestay (HD Home)
  * - Nút nổi góc phải dưới, mở panel chat.
  * - Gọi POST /chat, lưu lịch sử hội thoại.
  * - Không yêu cầu đăng nhập.
@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  const HISTORY_KEY = 'HaoDHOME_chat_history';
+  const HISTORY_KEY = 'hdhome_chat_history';
 
   function loadHistory() {
     try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }
@@ -37,6 +37,11 @@
     #sn-chat-input:focus { border-color:#0D9488; }
     #sn-chat-send { background:#0D9488; color:#fff; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; font-weight:600; }
     #sn-chat-send:disabled { opacity:.5; cursor:not-allowed; }
+    @media (max-width: 640px) {
+      #sn-chat-btn { right:16px; bottom:88px; width:48px; height:48px; font-size:20px; }
+      #sn-chat-panel { right:12px; bottom:148px; width:calc(100vw - 24px); max-width:none; height:58vh; }
+      #sn-chat-btn.hd-hidden { transform:translateY(120px); opacity:0; pointer-events:none; }
+    }
   `;
   document.head.appendChild(style);
 
@@ -46,6 +51,15 @@
   btn.title = 'Chat tư vấn homestay';
   btn.innerHTML = '💬';
   document.body.appendChild(btn);
+
+  // Trên mobile: ẩn nút chat khi còn ở đầu trang để không che nút "Tìm & đặt thử".
+  function syncChatVisibility() {
+    if (window.innerWidth > 640) { btn.classList.remove('hd-hidden'); return; }
+    btn.classList.toggle('hd-hidden', window.scrollY < 260);
+  }
+  window.addEventListener('scroll', syncChatVisibility, { passive: true });
+  window.addEventListener('resize', syncChatVisibility);
+  syncChatVisibility();
 
   const panel = document.createElement('div');
   panel.id = 'sn-chat-panel';

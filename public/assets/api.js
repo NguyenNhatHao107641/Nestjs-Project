@@ -1,5 +1,5 @@
 /**
- * api.js — Fetch wrapper dùng chung toàn Frontend HaoDHOME
+ * api.js — Fetch wrapper dùng chung toàn Frontend HD Home
  * - Tự gắn Bearer token từ localStorage
  * - Tự refresh token khi gặp 401 rồi retry 1 lần
  * - Chuẩn hóa lỗi theo shape HttpExceptionFilter: { statusCode, message }

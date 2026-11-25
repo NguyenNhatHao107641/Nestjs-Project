@@ -64,7 +64,7 @@ Backend **đã có sẵn** check trùng lịch trong `bookings.service.ts` (lầ
 
 ---
 
-## 📅 [2026-11-16] Phiên 2 — Xây dựng Frontend HaoDHOME hoàn chỉnh
+## 📅 [2026-11-16] Phiên 2 — Xây dựng Frontend HD Home hoàn chỉnh
 
 ### Frontend multi-page (thư mục `public/`, phục vụ bởi chính NestJS)
 - `main.ts`: chuyển sang `NestExpressApplication` + `app.useStaticAssets(join(process.cwd(), 'public'), { index: 'index.html' })`; endpoint thông tin hệ thống `GET /api`.
@@ -139,7 +139,7 @@ Backend **đã có sẵn** check trùng lịch trong `bookings.service.ts` (lầ
 
 ### 7. Dark mode
 - Tailwind `darkMode: 'class'` trên 8 trang; class `dark:bg-slate-900 dark:text-slate-100` trên body.
-- Nút 🌙/☀️ trong header (`ui.js`), lưu `localStorage.HaoDHOME_dark`, áp dụng khi tải trang (persist qua reload).
+- Nút 🌙/☀️ trong header (`ui.js`), lưu `localStorage.hdhome_dark`, áp dụng khi tải trang (persist qua reload).
 
 ### Bug phát hiện & sửa
 - `app.module.ts`: khi thêm ScheduleModule, **vô tình xóa toàn bộ feature modules** khỏi `imports` → server chỉ đăng ký `AppController` (mọi API trả 404). Đã khôi phục: UsersModule, AuthModule, RoomsModule, BookingsModule, ReviewsModule, FavoritesModule, TasksModule, ChatModule, AppGraphQLModule.
