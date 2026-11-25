@@ -115,7 +115,7 @@
             </p>
             <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
               <span>📅 ${UI.fmtDate(b.checkInDate)} → ${UI.fmtDate(b.checkOutDate)}</span>
-              <span>🌙 ${b.numberOfNights} đêm</span>
+              <span>${b.numberOfNights} đêm</span>
               <span>👥 ${b.totalGuests} khách</span>
             </div>
             ${b.note ? `<p class="mt-1.5 truncate text-xs text-slate-400">📝 ${UI.esc(b.note)}</p>` : ''}

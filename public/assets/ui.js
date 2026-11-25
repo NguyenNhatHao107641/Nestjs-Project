@@ -4,6 +4,9 @@
 (function () {
   'use strict';
 
+  const ICON_MOON = '<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>';
+  const ICON_SUN = '<svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4l1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+
   // ═══════════ Tiện ích ═══════════
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmtVND = (n) => (n || 0).toLocaleString('vi-VN') + '₫';
@@ -111,7 +114,7 @@
             </a>` : ''}
             <button id="darkToggle" type="button"
               class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-slate-700 transition-colors duration-200 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-800">
-              <span id="darkToggleIcon" class="text-base">🌙</span>
+              <span id="darkToggleIcon" class="text-base">${ICON_MOON}</span>
               <span id="darkToggleLabel">Chế độ tối</span>
             </button>
             <div class="my-1.5 border-t border-slate-100"></div>
@@ -167,7 +170,7 @@
       const isDark = document.documentElement.classList.contains('dark');
       const icon = document.getElementById('darkToggleIcon');
       const label = document.getElementById('darkToggleLabel');
-      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+      if (icon) icon.innerHTML = isDark ? ICON_SUN : ICON_MOON;
       if (label) label.textContent = isDark ? 'Chế độ sáng' : 'Chế độ tối';
     }
     syncDarkIcon();

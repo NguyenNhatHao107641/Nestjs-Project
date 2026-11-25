@@ -161,6 +161,7 @@ Nguyên tắc: bóng mờ và nhạt, không dùng bóng đen gắt. Một thẻ
 - Thẻ lớn, panel, modal: bo `xl` (16px) hoặc `3xl` (24px).
 - Huy hiệu, avatar, nút tròn: bo `full` (999px).
 - Ảnh phòng: bo `xl`, tỉ lệ 4:3, hover phóng to nhẹ.
+- Icon: dùng SVG nét mỏng 1.75, bo tròn đầu nét, màu kế thừa; **không dùng emoji** làm icon giao diện. Trang đăng nhập dùng ảnh homestay thật thay minh họa vẽ tay.
 
 ## Motion & Micro-interaction
 

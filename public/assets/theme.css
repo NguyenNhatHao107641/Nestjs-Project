@@ -25,6 +25,33 @@ body {
   color: var(--hd-teal-deep);
 }
 
+/* Icon: nét mỏng, bo tròn, màu thống nhất — nhìn tinh tế hơn hẳn */
+svg[fill="none"][stroke="currentColor"] {
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Dấu kiểm và chấm gợi ý thay cho emoji */
+.hd-check::before {
+  content: "";
+  display: inline-block;
+  width: 5px; height: 9px;
+  margin-right: 7px;
+  border: solid var(--hd-teal);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-1px);
+}
+.hd-dot::before {
+  content: "";
+  display: inline-block;
+  width: 5px; height: 5px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--hd-teal);
+  vertical-align: 2px;
+}
+
 /* Viền rõ ràng khi dùng bàn phím — hỗ trợ người dùng không dùng chuột */
 a:focus-visible,
 button:focus-visible,

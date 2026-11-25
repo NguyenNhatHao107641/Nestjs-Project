@@ -67,8 +67,8 @@
 
     <!-- Tabs -->
     <div class="mb-8 flex rounded-2xl bg-slate-100 p-1.5 sm:max-w-md">
-      <button id="tabRooms" class="host-tab flex-1 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-soft transition-all duration-200">🏠 Quản lý phòng</button>
-      <button id="tabBookings" class="host-tab flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200">📋 Quản lý đơn</button>
+      <button id="tabRooms" class="host-tab flex-1 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-slate-900 shadow-soft transition-all duration-200">Quản lý phòng</button>
+      <button id="tabBookings" class="host-tab flex-1 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-500 transition-all duration-200">Quản lý đơn</button>
     </div>
 
     <!-- ══ Tab 1: Quản lý phòng ══ -->
@@ -320,7 +320,7 @@
       // Tìm thẻ .error theo cây tổ tiên (tránh null khi input nằm trong wrapper riêng)
       let errEl = null, scope = input.parentElement;
       while (scope && scope !== document.body) { errEl = scope.querySelector('.error'); if (errEl) break; scope = scope.parentElement; }
-      if (msg) { input.classList.add('border-brand-rose', 'ring-2', 'ring-brand-rose/15'); if (errEl) { errEl.textContent = '⚠ ' + msg; errEl.classList.remove('hidden'); } }
+      if (msg) { input.classList.add('border-brand-rose', 'ring-2', 'ring-brand-rose/15'); if (errEl) { errEl.textContent = 'Lỗi: ' + msg; errEl.classList.remove('hidden'); } }
       else { input.classList.remove('border-brand-rose', 'ring-2', 'ring-brand-rose/15'); if (errEl) errEl.classList.add('hidden'); }
     }
 
@@ -362,7 +362,7 @@
         closeRoomModal();
         await loadRooms();
       } catch (err) {
-        $('#roomFormBanner').textContent = '⚠ ' + API.serverMessage(err);
+        $('#roomFormBanner').textContent = 'Lỗi: ' + API.serverMessage(err);
         $('#roomFormBanner').classList.remove('hidden');
       } finally {
         btn.disabled = false;
@@ -390,7 +390,7 @@
         const room = typeof b.roomId === 'object' ? b.roomId : null;
         const cust = typeof b.customerId === 'object' ? b.customerId : null;
         const actions = {
-          pending:   `<button data-id="${b._id}" data-status="confirmed" class="status-btn rounded-xl bg-brand-teal-dark px-4 py-2 text-xs font-bold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-teal-deep">✓ Xác nhận</button>
+          pending:   `<button data-id="${b._id}" data-status="confirmed" class="status-btn rounded-xl bg-brand-teal-dark px-4 py-2 text-xs font-bold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-teal-deep">Xác nhận</button>
                       <button data-id="${b._id}" data-status="cancelled" class="status-btn rounded-xl border border-brand-rose/30 bg-brand-rose-soft px-4 py-2 text-xs font-bold text-brand-rose-dark transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-rose-dark hover:text-white">Hủy</button>`,
           confirmed: `<button data-id="${b._id}" data-status="completed" class="status-btn rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5 hover:bg-emerald-600">🏁 Hoàn thành</button>
                       <button data-id="${b._id}" data-status="cancelled" class="status-btn rounded-xl border border-brand-rose/30 bg-brand-rose-soft px-4 py-2 text-xs font-bold text-brand-rose-dark transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-rose-dark hover:text-white">Hủy</button>`,
@@ -410,7 +410,7 @@
             </p>
             <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
               <span>📅 ${UI.fmtDate(b.checkInDate)} → ${UI.fmtDate(b.checkOutDate)}</span>
-              <span>🌙 ${b.numberOfNights} đêm</span>
+              <span>${b.numberOfNights} đêm</span>
               <span>👥 ${b.totalGuests} khách</span>
             </div>
             ${b.note ? `<p class="mt-1.5 whitespace-pre-line text-xs text-slate-400">📝 ${UI.esc(b.note)}</p>` : ''}

@@ -49,7 +49,7 @@
       </div>
 
       <div id="profileBanner" class="hidden rounded-xl border border-brand-rose/30 bg-brand-rose-soft px-4 py-3 text-sm font-semibold text-brand-rose-dark"></div>
-      <div id="profileSuccess" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">✓ Đã cập nhật thông tin hồ sơ!</div>
+      <div id="profileSuccess" class="hidden rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">Đã cập nhật thông tin hồ sơ!</div>
 
       <!-- Form -->
       <div class="space-y-5 rounded-3xl bg-white p-6 shadow-soft">
@@ -106,7 +106,7 @@
       if (msg) {
         input.classList.remove('border-slate-200');
         input.classList.add('border-brand-rose', 'ring-2', 'ring-brand-rose/15');
-        if (errEl) { errEl.textContent = '⚠ ' + msg; errEl.classList.remove('hidden'); }
+        if (errEl) { errEl.textContent = 'Lỗi: ' + msg; errEl.classList.remove('hidden'); }
       } else {
         input.classList.add('border-slate-200');
         input.classList.remove('border-brand-rose', 'ring-2', 'ring-brand-rose/15');
@@ -172,7 +172,7 @@
         $('#profileSuccess').classList.remove('hidden');
         UI.showToast('Đã cập nhật hồ sơ!');
       } catch (err) {
-        $('#profileBanner').textContent = '⚠ ' + API.serverMessage(err);
+        $('#profileBanner').textContent = 'Lỗi: ' + API.serverMessage(err);
         $('#profileBanner').classList.remove('hidden');
       } finally {
         btn.disabled = false; btn.textContent = 'Lưu thay đổi';

@@ -162,7 +162,7 @@
               </button>
             </div>
             <p id="reviewLoginHint" class="mt-5 hidden rounded-2xl bg-slate-100 px-5 py-4 text-sm text-slate-500">
-              🔒 <a id="reviewLoginLink" href="auth.html?mode=login" class="font-bold text-brand-teal">Đăng nhập</a> để gửi đánh giá cho phòng này.
+              <a id="reviewLoginLink" href="auth.html?mode=login" class="font-bold text-brand-teal">Đăng nhập</a> để gửi đánh giá cho phòng này.
             </p>
 
             <!-- Danh sách đánh giá -->
@@ -227,7 +227,7 @@
   </main>
 
   <footer class="border-t border-slate-100 bg-white py-10 text-center text-xs text-slate-400">
-    © 2026 HD Home Vietnam — Dữ liệu trực tiếp từ API NestJS + MongoDB
+    © 2026 HD Home Vietnam — Tìm và đặt homestay trong 30 giây
   </footer>
 
   <script src="assets/api.js"></script>
@@ -244,7 +244,7 @@
     // ═══════════ Helpers ═══════════
     function show(id) { $(id).classList.remove('hidden'); }
     function hide(id) { $(id).classList.add('hidden'); }
-    function showBanner(id, msg) { const b = $(id.startsWith('#') ? id : '#' + id); b.textContent = '⚠ ' + msg; b.classList.remove('hidden'); }
+    function showBanner(id, msg) { const b = $(id.startsWith('#') ? id : '#' + id); b.textContent = 'Lỗi: ' + msg; b.classList.remove('hidden'); }
     function todayISO() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().split('T')[0]; }
     function nights() {
       const ci = new Date($('#bookCheckIn').value), co = new Date($('#bookCheckOut').value);
@@ -513,8 +513,8 @@
     $('#reviewSubmit').addEventListener('click', async () => {
       const comment = $('#reviewComment').value.trim();
       const errEl = $('#reviewError');
-      if (!selectedStars) { errEl.textContent = '⚠ Vui lòng chọn số sao (1–5).'; errEl.classList.remove('hidden'); return; }
-      if (!comment) { errEl.textContent = '⚠ Vui lòng nhập nội dung nhận xét.'; errEl.classList.remove('hidden'); return; }
+      if (!selectedStars) { errEl.textContent = 'Lỗi: Vui lòng chọn số sao (1–5).'; errEl.classList.remove('hidden'); return; }
+      if (!comment) { errEl.textContent = 'Lỗi: Vui lòng nhập nội dung nhận xét.'; errEl.classList.remove('hidden'); return; }
       errEl.classList.add('hidden');
 
       const btn = $('#reviewSubmit');
@@ -526,7 +526,7 @@
         selectedStars = 0; renderStars();
         await Promise.all([loadRoom(), loadReviews()]);
       } catch (err) {
-        errEl.textContent = '⚠ ' + API.serverMessage(err);
+        errEl.textContent = 'Lỗi: ' + API.serverMessage(err);
         errEl.classList.remove('hidden');
       } finally {
         btn.disabled = false; btn.textContent = 'Gửi đánh giá';
