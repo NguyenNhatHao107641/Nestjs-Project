@@ -241,10 +241,10 @@
         <div>
           <h4 class="text-sm font-bold text-slate-900">Khám phá</h4>
           <ul class="mt-4 space-y-3 text-sm text-slate-500">
-            <li><a href="#" class="suggestion transition-colors duration-200 hover:text-brand-teal" data-city="Đà Lạt">Homestay ở Đà Lạt</a></li>
-            <li><a href="#" class="suggestion transition-colors duration-200 hover:text-brand-teal" data-city="Nha Trang">Homestay ở Nha Trang</a></li>
-            <li><a href="#" class="suggestion transition-colors duration-200 hover:text-brand-teal" data-city="Hà Nội">Homestay ở Hà Nội</a></li>
-            <li><a href="#" class="suggestion transition-colors duration-200 hover:text-brand-teal" data-city="Phú Quốc">Homestay ở Phú Quốc</a></li>
+            <li><a href="index.html?city=Đà%20Lạt#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Đà Lạt</a></li>
+            <li><a href="index.html?city=Nha%20Trang#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Nha Trang</a></li>
+            <li><a href="index.html?city=Hà%20Nội#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Hà Nội</a></li>
+            <li><a href="index.html?city=Phú%20Quốc#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Phú Quốc</a></li>
           </ul>
         </div>
         <div>
@@ -785,8 +785,15 @@
       await Auth.loadUser();
       UI.renderHeader('home');
       updateHeroCta();
-      if (new URLSearchParams(location.search).get('denied')) {
+      const query = new URLSearchParams(location.search);
+      if (query.get('denied')) {
         UI.showToast('Bạn không có quyền truy cập trang đó', 'error');
+      }
+      // Link từ footer: index.html?city=...#rooms → áp dụng bộ lọc thành phố.
+      const cityFromUrl = query.get('city');
+      if (cityFromUrl) {
+        $('#searchLocation').value = cityFromUrl;
+        state.filter.city = cityFromUrl;
       }
       await UI.favorites.load();
       await loadRooms();

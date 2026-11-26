@@ -76,6 +76,7 @@ HTML → Auth.loadUser() → api.js GET /users/me (Bearer)
 
 - Hero: một CTA, bằng chứng thật lấy từ API (`24 homestay · 48 đánh giá 4.8★`), ngày mặc định luôn là **mai → ngày kia**.
 - Nút **Khám phá** trỏ `index.html#rooms` → cuộn tới danh sách; có `scroll-margin-top` để header dính không che.
+- Footer mục **Khám phá**: các link `index.html?city=...#rooms` → về trang chủ, đọc tham số `city` để lọc rồi cuộn tới danh sách (ví dụ Phú Quốc → 3 phòng).
 - `GET /rooms?page=1&limit=12` → 2 trang cho 24 phòng; nút `‹ 1 2 ›`, active đúng trang.
 - Đổi filter/suggestion/category → reset `page = 1`; giữ phân trang khi chỉ chuyển trang.
 - CTA cố định dưới cùng trên mobile: "Tìm & đặt thử miễn phí".
