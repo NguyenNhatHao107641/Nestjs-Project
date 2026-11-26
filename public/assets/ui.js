@@ -60,7 +60,7 @@
       <a href="${href}" class="text-sm font-semibold transition-colors duration-200 ${active === key ? 'text-brand-teal' : 'text-slate-600 hover:text-slate-900'}">${label}</a>`;
 
     const nav = [
-      navLink('index.html', 'Khám phá', 'home'),
+      navLink('index.html#rooms', 'Khám phá', 'home'),
       Auth.isLogged() ? navLink('favorites.html', 'Yêu thích', 'favorites') : '',
       Auth.isLogged() ? navLink('my-bookings.html', 'Đơn của tôi', 'bookings') : '',
       Auth.isHostOrAdmin() ? navLink('host.html', 'Dashboard chủ nhà', 'host') : '',

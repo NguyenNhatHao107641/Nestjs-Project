@@ -189,7 +189,7 @@
   </section>
 
   <!-- ══════════════════════ DANH MỤC ══════════════════════ -->
-  <section class="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
+  <section id="rooms" class="mx-auto max-w-7xl px-4 pt-10 sm:px-6 lg:px-8">
     <div id="categoryBar" class="flex gap-3 overflow-x-auto pb-2 thin-scroll">
       <button type="button" class="category shrink-0 rounded-full bg-brand-teal-dark px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-all duration-200 hover:-translate-y-0.5" data-room-type="">Tất cả</button>
       <button type="button" class="category shrink-0 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand-teal hover:text-brand-teal" data-room-type="entire_homestay">Homestay nguyên căn</button>
@@ -790,6 +790,14 @@
       }
       await UI.favorites.load();
       await loadRooms();
+      // Link "Khám phá" dùng #rooms — cuộn lại sau khi danh sách đã render.
+      const goToRooms = () => {
+        if (location.hash === '#rooms') {
+          document.getElementById('rooms')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      };
+      window.addEventListener('hashchange', goToRooms);
+      if (location.hash === '#rooms') setTimeout(goToRooms, 350);
     })();
   </script>
   <div id="hdStickyCta">
