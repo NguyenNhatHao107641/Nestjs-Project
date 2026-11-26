@@ -1,152 +1,127 @@
 # Phần 1 — Kiến trúc & Nền tảng Backend (Thành viên 1)
 
-> **Phạm vi:** Toàn bộ "khung xương" NestJS: bootstrap, module gốc, cấu hình, kết nối DB,
-> middleware, common (guards/filters/interceptors/pipes/decorators), xác thực JWT + Refresh Token,
-> quản lý người dùng và backend Chat Gemini. Đây là phần giải thích **cách hệ thống vận hành** trước khi đi vào nghiệp vụ.
+> **Phạm vi:** "khung xương" NestJS: bootstrap, module gốc, cấu hình, kết nối DB, middleware,
+> common (guards/filters/interceptors/pipes/decorators), xác thực JWT + Refresh Token,
+> quản lý người dùng và **backend Chat Gemini**. Phần này giải thích cách hệ thống vận hành trước khi vào nghiệp vụ.
 
 ## 1. Mục tiêu phần này
 
 - Hiểu kiến trúc Modular & MVC của NestJS và cách các module kết nối.
-- Hiểu luồng 1 request đi từ client đến database và quay lại.
-- Hiểu cơ chế xác thực JWT + Refresh Token và phân quyền RBAC.
-- Biết các thành phần "cross-cutting": validation, error filter, transform response, logging, rate limit.
+- Hiểu luồng 1 request đi từ client tới database và quay lại.
+- Hiểu JWT + Refresh Token và phân quyền RBAC.
+- Biết các thành phần cross-cutting: validation, error filter, transform, logging, rate limit.
 
 ## 2. File phụ trách
 
 ```
-src/main.ts                          # Bootstrap: CORS, static, pipes, filters, interceptors, Swagger
-src/app.module.ts                    # Root module: Config, Mongoose, Throttler, Middleware, modules
+src/main.ts                     # Bootstrap: CORS, static, pipes, filters, interceptors, Swagger
+src/app.module.ts               # Root module: Config, Mongoose, Throttler, Schedule, modules
 src/app.controller.ts / app.service.ts
-src/config/configuration.ts          # Config: PORT, MONGODB_URI, JWT_SECRET, REFRESH_TOKEN
-src/entities/user.entity.ts          # Schema User (email, password hash, role, refreshToken)
-src/common/
-  decorators/roles.decorator.ts, current-user.decorator.ts
-  filters/http-exception.filter.ts
-  guards/jwt-auth.guard.ts, roles.guard.ts, vn-throttler.guard.ts
-  interceptors/transform.interceptor.ts
-  middlewares/logger.middleware.ts
-  pipes/parse-object-id.pipe.ts
-src/modules/auth/*                   # controller, service, module, dto, strategies/jwt.strategy
-src/modules/users/*                  # controller, service, module, dto
-src/modules/chat/*                   # controller, service, module, dto (chat AI Gemini)
+src/config/configuration.ts     # PORT, MONGODB_URI, JWT, REFRESH_TOKEN, GEMINI_API_KEY/MODEL
+src/entities/user.entity.ts     # User: email, password hash, role, refreshToken, profile
+src/common/                     # decorators, filters, guards, interceptors, middlewares, pipes
+src/modules/auth/*              # register, login, refresh, logout, JwtStrategy
+src/modules/users/*             # profile, danh sách user (admin)
+src/modules/chat/*              # POST /chat — Gemini + ngữ cảnh phòng từ DB
 ```
 
 ## 3. Kiến trúc & luồng request
 
 **Bootstrap (`main.ts`):**
-1. Tạo app `NestExpressApplication`.
+1. Tạo `NestExpressApplication`.
 2. `enableCors()` cho FE gọi API.
-3. `useStaticAssets(public/)` → trang chủ tĩnh chiếm `/`, API ở `/api`... (thực ra endpoint hệ thống `GET /api`).
-4. Global `ValidationPipe` (whitelist + transform) — DTO tự động validate.
-5. Global `HttpExceptionFilter` — chuẩn hóa lỗi `{ statusCode, message, timestamp, path }`.
-6. Global `TransformInterceptor` — bọc response `{ success, statusCode, data }`.
-7. Swagger tại `/api/docs`.
+3. `useStaticAssets(public/)`, trang chủ tĩnh chiếm `/`, endpoint hệ thống là `GET /api`.
+4. Global `ValidationPipe` (whitelist + transform).
+5. Global `HttpExceptionFilter` → lỗi `{ statusCode, timestamp, path, method, error, message }`.
+6. Global `TransformInterceptor` → `{ success, statusCode, data }` (bỏ qua GraphQL).
+7. Swagger `/api/docs`.
 
 **Root module (`app.module.ts`):**
-- `ConfigModule.forRoot` (global) load `configuration.ts`.
-- `MongooseModule.forRootAsync` kết nối MongoDB theo `database.uri`.
-- `ThrottlerModule` mặc định 120 req/phút/IP.
-- Đăng ký các module nghiệp vụ.
-- `APP_GUARD` = `VNThrottlerGuard` (guard toàn cục).
-- `LoggerMiddleware` áp dụng cho mọi route (`*`).
+- `ConfigModule.forRoot({ isGlobal: true, load: [configuration], envFilePath: '.env' })`.
+- `MongooseModule.forRootAsync` đọc `database.uri`.
+- `ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 120 }])`.
+- `ScheduleModule.forRoot()` → chạy cron (`TasksService` của TV2).
+- Đăng ký Users, Auth, Rooms, Bookings, Reviews, Favorites, Tasks, Chat, GraphQL.
+- `APP_GUARD` = `VNThrottlerGuard`; `LoggerMiddleware` áp dụng `forRoutes('*')`.
 
-**Luồng 1 request (ví dụ GET /users/me):**
+**Luồng 1 request (ví dụ `GET /users/me`):**
 ```
-Client → LoggerMiddleware (log method/url/ip/time)
-      → VNThrottlerGuard (check rate limit)
-      → JwtAuthGuard (verify Bearer token qua Passport JwtStrategy)
-      → RolesGuard (check @Roles)
-      → ValidationPipe (validate params/body)
-      → Controller → Service → Mongoose Model → MongoDB
-      → TransformInterceptor bọc response
-      → HttpExceptionFilter nếu có lỗi
+Client → LoggerMiddleware → VNThrottlerGuard → JwtAuthGuard (Passport JwtStrategy)
+      → RolesGuard (nếu có @Roles) → ValidationPipe → Controller → Service
+      → Mongoose Model → MongoDB → TransformInterceptor / HttpExceptionFilter
 ```
 
-## 4. Xác thực & Phân quyền (Auth)
+**Lưu ý đã sửa:** `VNThrottlerGuard` trước đây lỗi GraphQL (`req.ip` undefined).
+Hiện guard lấy `req/res` từ `GqlExecutionContext` khi `context.getType() === 'graphql'`
+và có fallback IP (`x-forwarded-for` → socket → `unknown`).
 
-**Entities/Schema User:** email (unique), password (bcrypt hash), role (admin/host/customer), refreshToken (hashed), profile (fullName, phone, avatar).
+## 4. Xác thực & Phân quyền
 
-**Auth flow (`auth.service.ts`):**
-- `register`: hash password (bcrypt), tạo user.
-- `login`: tìm user → `bcrypt.compare` → cấp `accessToken` (1h) + `refreshToken` (7d) → băm refreshToken lưu vào user.
-- `refresh`: verify refreshToken (so khớp hash trong DB) → cấp accessToken mới (có thể rotate refreshToken).
-- `logout`: xóa refreshToken trong DB (thu hồi).
+- **User schema:** email unique, password bcrypt, role `admin|host|customer`, refreshToken đã băm, fullName/phone/avatar.
+- **register:** băm password → tạo user → cấp token.
+- **login:** `bcrypt.compare` → `accessToken` (1h) + `refreshToken` (7d) → băm refresh token lưu DB.
+- **refresh:** verify token, so khớp hash trong DB, cấp cặp token mới (rotation).
+- **logout:** xóa hash refreshToken.
+- **JwtStrategy:** lấy Bearer token, verify bằng `JWT_SECRET`, trả `{ sub, email, role, fullName }` → `req.user`.
+- **Decorators:** `@CurrentUser('sub')`, `@Roles('admin','host')`.
+- **Guards:** `JwtAuthGuard` extends `AuthGuard('jwt')`; `RolesGuard` so sánh `req.user.role`.
 
-**JWT Strategy (`strategies/jwt.strategy.ts`):** Passport `JwtStrategy` extract Bearer token từ header, verify bằng `JWT_SECRET`, trả payload `{ sub, email, role }` → gắn vào `req.user`.
+## 5. Common components
 
-**Decorators:**
-- `@CurrentUser()` lấy user từ request (payload JWT).
-- `@Roles('admin','host')` khai báo quyền trên route.
-
-**Guards:**
-- `JwtAuthGuard` extends `AuthGuard('jwt')` — bảo vệ route.
-- `RolesGuard` đọc metadata `@Roles`, so sánh `req.user.role`.
-
-**Refresh token bảo mật:** refreshToken lưu **đã băm** trong DB → dù DB rò rỉ cũng không dùng được; logout = xóa hash.
-
-## 5. Common components (cross-cutting)
-
-| Thành phần | Vai trò | Bài |
-|---|---|---|
-| `ValidationPipe` (global) | Validate DTO, whitelist, transform type | 07 |
-| `ParseObjectIdPipe` | Kiểm tra ObjectId hợp lệ | 07 |
-| `LoggerMiddleware` | Log HTTP method, URL, IP, thời gian | 08 |
-| `JwtAuthGuard` | Bảo vệ route bằng JWT | 09 |
-| `RolesGuard` + `@Roles` | RBAC theo vai trò | 09 |
-| `HttpExceptionFilter` | Chuẩn hóa JSON lỗi | 12 |
-| `TransformInterceptor` | Bọc `{ success, statusCode, data }` | 02 |
-| `VNThrottlerGuard` | Rate limit tiếng Việt | — |
+| Thành phần | Vai trò |
+|---|---|
+| `ValidationPipe` (global) | Validate DTO, whitelist, transform kiểu |
+| `ParseObjectIdPipe` | Kiểm tra ObjectId hợp lệ |
+| `LoggerMiddleware` | Log method, URL, IP, status, thời gian |
+| `JwtAuthGuard` / `RolesGuard` | Auth + RBAC |
+| `HttpExceptionFilter` | Chuẩn hóa JSON lỗi |
+| `TransformInterceptor` | Bọc response thành công (không áp dụng cho GraphQL) |
+| `VNThrottlerGuard` | Rate limit 429 tiếng Việt, hỗ trợ REST + GraphQL |
 
 ## 6. Rate limiting
 
-- Guard toàn cục `VNThrottlerGuard` (kế thừa `ThrottlerGuard`), ghi đè `throwThrottlingException` → 429 tiếng Việt.
-- Mặc định 120 req/phút/IP.
-- Siết riêng bằng `@Throttle`:
-  - `POST /auth/register`: 5/phút
-  - `POST /auth/login`: 10/phút
-  - `POST /auth/refresh`: 20/phút
-  - `POST /bookings`: 20/phút
+- Mặc định **120 req/phút/IP**.
+- `@Throttle` riêng: `register` 5/phút, `login` 10/phút, `refresh` 20/phút, `bookings` 20/phút, `chat` 20/phút.
 
 ## 7. Config & Database
 
-- `config/configuration.ts`: trả object `{ port, database: { uri }, jwt: { secret, expiresIn }, refresh: {...} }`.
-- MongoDB qua `@nestjs/mongoose`, MongooseModule.forRootAsync đọc config.
-- `.env`: `PORT, MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, REFRESH_TOKEN_SECRET, REFRESH_TOKEN_EXPIRES_IN`.
+`config/configuration.ts` trả `{ port, nodeEnv, database.uri, jwt, refreshToken }`.
+Biến môi trường trong `.env` (đã nằm trong `.gitignore`):
+`PORT, NODE_ENV, MONGODB_URI, JWT_SECRET, JWT_EXPIRES_IN, REFRESH_TOKEN_SECRET, REFRESH_TOKEN_EXPIRES_IN, GEMINI_API_KEY, GEMINI_MODEL`.
 
-## 8. API & Tài liệu
+## 8. API & tài liệu
 
-- Swagger `/api/docs`: tự sinh từ decorator `@ApiTags`, `@ApiOperation`, DTO.
-- Endpoint hệ thống `GET /api` (AppController) trả thông tin server (vì `/` là trang chủ tĩnh).
+- Swagger `/api/docs` sinh từ `@ApiTags`, `@ApiOperation`, DTO.
+- Endpoint hệ thống `GET /api` trả thông tin server.
+- GraphQL `/graphql` (.do TV3 demo).
 
 ## 9. Backend Chat Gemini
 
-- Module: `src/modules/chat/`.
-- Endpoint: `POST /chat`, nhận `{ message, history }`.
-- Service lấy phòng khả dụng từ MongoDB làm ngữ cảnh cho Gemini.
-- Có fallback model khi Gemini quá tải/404/429/5xx và fallback rule-based nếu tất cả model đều lỗi.
-- Route được giới hạn 20 request/phút bằng `@Throttle`.
-- TV3 demo widget chat; TV1 giải thích module, service và xử lý lỗi backend.
+- Module `src/modules/chat/`, endpoint `POST /chat`, nhận `{ message, history }`, giới hạn 20 req/phút.
+- Service lấy **tối đa 20 phòng `available`** từ MongoDB làm ngữ cảnh (tên, thành phố, giá, sức chứa, tiện ích, rating).
+- System prompt yêu cầu trả lời tiếng Việt, ngắn gọn, **chỉ dùng dữ liệu thật của HD Home**, không bịa giá.
+- Model: `GEMINI_MODEL=gemini-2.5-flash`; dự phòng `gemini-3.5-flash-lite`, `gemini-flash-lite-latest`.
+- Nếu tất cả model lỗi → fallback rule-based từ DB để widget vẫn trả lời.
+- Key nằm ở `.env`, **không commit**; nếu lộ key cần xoay key mới trên Google AI Studio.
 
 ## 10. Demo gợi ý (TV1)
 
-1. Mở Swagger `/api/docs`.
-2. `POST /auth/register` tạo user customer → 201.
-3. `POST /auth/login` → nhận `accessToken` + `refreshToken`.
-4. Click "Authorize" dán accessToken → gọi `GET /users/me` → 200.
-5. Gọi `GET /users` (admin only) với token customer → 403 (RBAC).
-6. Hết hạn/invalid token → 401; gọi `/auth/refresh` → token mới.
-7. Đập login 11 lần → 429 tiếng Việt.
+1. Swagger `/api/docs` → `POST /auth/login` → nhận accessToken/refreshToken.
+2. Authorize token → `GET /users/me` → 200; `GET /users` bằng token customer → 403.
+3. Thử token sai → 401; gọi `/auth/refresh` → token mới.
+4. Đập login 11 lần → 429 tiếng Việt.
+5. Giải thích `POST /chat`: gửi câu hỏi về phòng → AI trả lời kèm dữ liệu DB.
 
 ## 11. Câu hỏi likely (TV1)
 
-- **Dependency Injection trong Nest hoạt động thế nào?** → Provider đăng ký trong module, Nest container inject qua constructor; singleton scope mặc định.
-- **Middleware vs Guard vs Interceptor vs Pipe khác nhau?** → Middleware: request/response thô (Express); Guard: quyết định cho phép vào route (auth); Pipe: transform/validate input; Interceptor: bọc response, logging, cache; Filter: xử lý exception.
-- **Vì sao refresh token lưu hash?** → Nếu DB bị rò rỉ, attacker không dùng được token gốc; logout thu hồi bằng xóa hash.
-- **Passport strategy là gì?** → Plugin xác thực, `JwtStrategy` validate token và trả user.
-- **Global guard đăng ký ở đâu?** → `APP_GUARD` provider trong `AppModule`.
+- **DI trong Nest?** → Provider đăng ký trong module, inject qua constructor, singleton mặc định.
+- **Middleware/Guard/Pipe/Interceptor/Filter khác nhau?** → Middleware xử lý req/res thô; Guard quyết định vào route; Pipe validate/transform input; Interceptor bọc output; Filter bắt exception.
+- **Vì sao refresh token lưu hash?** → DB lộ cũng không dùng được token gốc; logout xóa hash.
+- **Vì sao guard cần hỗ trợ GraphQL?** → `switchToHttp()` trả request rỗng cho GraphQL, gây lỗi `req.ip`.
+- **Key Gemini có nằm trong code không?** → Không, chỉ trong `.env` (bị Git bỏ qua).
 
 ## 12. Ghi chú học thêm
 
-- Đọc Nest docs: Modules, Controllers, Providers, Middleware, Guards, Interceptors, Pipes, Exception Filters.
-- File `docs/ARCHITECTURE.md` mục "Luồng Xử Lý Nghiệp Vụ Cốt Lõi" → luồng Auth.
-- `docs/BUGS.md` để biết các lỗi đã gặp (Express 5 + Apollo, seed path).
+- Nest docs: Modules, Middleware, Guards, Interceptors, Pipes, Exception Filters.
+- `docs/ARCHITECTURE.md` → luồng Auth và sơ đồ request.
+- `docs/BUGS.md` → các lỗi đã fix (Express 5 + Apollo, seed path, GraphQL throttler).

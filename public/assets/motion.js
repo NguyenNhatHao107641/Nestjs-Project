@@ -62,9 +62,7 @@
       if (cards.length) animateCards(cards);
     });
     observer.observe(document.body, { childList: true, subtree: true });
-
-    gsap.from('#sn-chat-btn', {
-      scale: 0, autoAlpha: 0, duration: 0.45, delay: 1.2, ease: 'back.out(2)',
-    });
+    // Không animate nút chat bằng GSAP: nếu nút đang bị ẩn trên mobile lúc
+    // khởi tạo, GSAP sẽ "đóng băng" trạng thái ẩn đó và nút không bao giờ hiện lại.
   });
 })();

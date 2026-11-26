@@ -37,6 +37,9 @@
     #sn-chat-input:focus { border-color:#0D9488; }
     #sn-chat-send { background:#0D9488; color:#fff; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; font-weight:600; }
     #sn-chat-send:disabled { opacity:.5; cursor:not-allowed; }
+    #sn-chat-quick { display:flex; flex-wrap:wrap; gap:6px; padding:0 10px 8px; background:#fff; }
+    .sn-quick { border:1px solid #E2E8F0; border-radius:999px; padding:5px 10px; font-size:11px; font-weight:700; color:#0F766E; background:#F0FDFA; cursor:pointer; transition:all .2s; }
+    .sn-quick:hover { background:#0F766E; color:#fff; border-color:#0F766E; }
     @media (max-width: 640px) {
       #sn-chat-btn { right:16px; bottom:88px; width:48px; height:48px; font-size:20px; }
       #sn-chat-panel { right:12px; bottom:148px; width:calc(100vw - 24px); max-width:none; height:58vh; }
@@ -54,8 +57,15 @@
 
   // Trên mobile: ẩn nút chat khi còn ở đầu trang để không che nút "Tìm & đặt thử".
   function syncChatVisibility() {
-    if (window.innerWidth > 640) { btn.classList.remove('hd-hidden'); return; }
-    btn.classList.toggle('hd-hidden', window.scrollY < 260);
+    if (window.innerWidth > 640 || window.scrollY >= 260) {
+      btn.classList.remove('hd-hidden');
+      // Dọn inline style cũ nếu từng bị GSAP/CSS giữ ẩn.
+      btn.style.removeProperty('opacity');
+      btn.style.removeProperty('visibility');
+      btn.style.removeProperty('transform');
+      return;
+    }
+    btn.classList.add('hd-hidden');
   }
   window.addEventListener('scroll', syncChatVisibility, { passive: true });
   window.addEventListener('resize', syncChatVisibility);
@@ -69,6 +79,11 @@
       <button id="sn-chat-close" aria-label="Đóng">×</button>
     </div>
     <div id="sn-chat-messages"></div>
+    <div id="sn-chat-quick">
+      <button type="button" class="sn-quick">Phòng Đà Lạt</button>
+      <button type="button" class="sn-quick">Dưới 1 triệu</button>
+      <button type="button" class="sn-quick">Cho 4 khách</button>
+    </div>
     <div id="sn-chat-inputrow">
       <input id="sn-chat-input" type="text" placeholder="Hỏi về phòng, giá, địa điểm hay số khách..." maxlength="2000" />
       <button id="sn-chat-send">Gửi</button>
@@ -95,7 +110,7 @@
 
   // Render history
   if (history.length === 0) {
-    addMsg('bot', 'Xin chào! 👋 Tôi là trợ lý Homestay. Hãy hỏi tôi về phòng, giá, địa điểm hay số khách nhé.');
+    addMsg('bot', 'Xin chào! Tôi là trợ lý HD Home. Hãy hỏi tôi về phòng, giá, địa điểm hay số khách nhé.');
   } else {
     history.forEach((h) => addMsg(h.role, h.content));
   }
@@ -143,6 +158,9 @@
     }
   }
 
+  panel.querySelectorAll('.sn-quick').forEach((chip) => {
+    chip.addEventListener('click', () => { inputEl.value = chip.textContent.trim(); send(); });
+  });
   sendBtn.addEventListener('click', send);
   inputEl.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }

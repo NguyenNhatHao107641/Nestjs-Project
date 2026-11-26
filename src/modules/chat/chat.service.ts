@@ -37,7 +37,7 @@ export class ChatService {
       .join('\n');
 
     const systemPrompt =
-      'Bạn là trợ lý AI thân thiện của website Homestay Booking (đặt phòng homestay/khách sạn). ' +
+      'Bạn là trợ lý AI thân thiện của website HD Home (đặt phòng homestay/khách sạn). ' +
       'Trả lời bằng tiếng Việt, ngắn gọn, hữu ích. Dùng dữ liệu phòng bên dưới để tư vấn phòng phù hợp với yêu cầu của khách (địa điểm, giá, số khách, tiện ích). ' +
       'Nếu không có phòng phù hợp hoặc không có thông tin, hãy nói rõ và gợi ý khách lọc/tìm trên trang chủ. Không bịa đặt giá hay thông tin không có. ' +
       'Khi gợi ý phòng, nêu tên phòng và giá. Không trả lời các chủ đề ngoài phạm vi đặt phòng du lịch.\n\n' +
@@ -60,7 +60,7 @@ export class ChatService {
     
 // Danh sach model thu tu uu tien: model chinh (env) -> cac model fallback
     const primary = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    const fallbacks = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    const fallbacks = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
     const models = [primary, ...fallbacks].filter((m, i, arr) => arr.indexOf(m) === i);
 
     let res: Response | null = null;

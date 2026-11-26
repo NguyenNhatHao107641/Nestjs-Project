@@ -1,79 +1,70 @@
 # Phần 2 — Nghiệp vụ cốt lõi & Dữ liệu (Thành viên 2)
 
-> **Phạm vi:** Toàn bộ domain nghiệp vụ: schema dữ liệu (Room, Booking, Review, Favorite),
-> CRUD phòng với lọc nâng cao, luồng đặt phòng chống trùng lịch + tính tiền, quản lý đơn,
-> đánh giá tự cập nhật rating, phòng yêu thích server-backed, lịch trống phòng, seed data.
+> **Phạm vi:** schema dữ liệu (Room, Booking, Review, Favorite), CRUD phòng + lọc/phân trang,
+> đặt phòng chống trùng lịch + tính tiền, quản lý đơn, thanh toán giả lập, hủy trước 24h,
+> cron hoàn thành đơn, đánh giá tự cập nhật rating, phòng yêu thích, upload ảnh và seed **24 phòng / 48 đánh giá**.
 
 ## 1. Mục tiêu phần này
 
-- Hiểu mô hình dữ liệu (Mongoose schema) và quan hệ giữa các collection.
-- Hiểu thuật toán kiểm tra trùng lịch đặt phòng (overlap).
-- Biết cách xây dựng filter động (city, roomType, guests, price range, keyword).
+- Hiểu Mongoose schema và quan hệ giữa các collection.
+- Hiểu thuật toán overlap chống trùng lịch.
+- Hiểu filter động và phân trang `page/limit`.
 - Hiểu RBAC ở mức dữ liệu (host chỉ sửa phòng của mình).
-- Biết seed data và helper functions.
+- Hiểu seed tạo dữ liệu mẫu đầy đủ cho buổi demo.
 
 ## 2. File phụ trách
 
 ```
-src/entities/room.entity.ts
-src/entities/booking.entity.ts
-src/entities/review.entity.ts
-src/entities/favorite.entity.ts
-src/modules/rooms/*          # controller, service, module, dto (create/update/filter)
-src/modules/bookings/*       # controller, service, module, dto (create/update-status)
-src/modules/reviews/*        # controller, service, module, dto
-src/modules/favorites/*      # controller, service, module
-src/modules/tasks/*          # cron tự hoàn thành booking quá hạn
-src/scripts/seed.ts
+src/entities/{room,booking,review,favorite}.entity.ts
+src/modules/rooms/*          # CRUD, filter, pagination, availability, upload ảnh
+src/modules/bookings/*       # đặt phòng, quản lý đơn, pay/refund
+src/modules/reviews/*
+src/modules/favorites/*
+src/modules/tasks/*          # cron tự complete booking quá hạn
+src/scripts/seed.ts          # 3 users + 24 rooms + 48 reviews + 1 booking
 src/utils/helpers.ts         # calculateNights(), formatCurrencyVND()
 ```
 
-## 3. Mô hình dữ liệu (Schema)
+## 3. Mô hình dữ liệu
 
-**User** (TV1): email, password (hash), role, refreshToken (hash), profile.
+| Collection | Trường chính |
+|---|---|
+| **User** (TV1) | email(unique), password(hash), role `admin/host/customer`, refreshToken(hash), fullName, phone, avatar |
+| **Room** | name, description, roomType `standard/deluxe/suite/villa/entire_homestay`, pricePerNight, capacity, bedroomCount, bathroomCount, address{street,district,city,country}, amenities[], images[], hostId → User, status `available/booked/maintenance`, rating, totalReviews |
+| **Booking** | customerId → User, roomId → Room, checkInDate, checkOutDate, totalGuests, numberOfNights, totalPrice, status `pending/confirmed/cancelled/completed`, paymentStatus `unpaid/paid/refunded`, note |
+| **Review** | customerId → User, roomId → Room, rating 1–5, comment |
+| **Favorite** | userId + roomId, index kép unique `(userId, roomId)` |
 
-**Room:** name, description, roomType (homestay/hotel/...), pricePerNight, capacity, address { street, city, district }, amenities[], images[], hostId (ref User), status (available/maintenance), rating, totalReviews, createdAt.
+Quan hệ: Booking/Review/Favorite đều tham chiếu User + Room; Room tham chiếu User (host).
 
-**Booking:** customerId (ref User), roomId (ref Room), checkInDate, checkOutDate, totalGuests, numberOfNights, totalPrice, status (pending/confirmed/cancelled/completed), note, createdAt.
+## 4. Module Rooms
 
-**Review:** roomId, customerId, rating (1-5), comment, createdAt. Sau khi lưu → cập nhật `Room.rating` trung bình + `totalReviews`.
+**Routes:**
+- `GET /rooms` (public) — filter: `city, roomType, guests, minPrice, maxPrice, keyword`; phân trang `page, limit`.
+- Phản hồi: `{ items, total, page, limit, totalPages }`. FE dùng `limit = 12`.
+- `GET /rooms/:id`, `GET /rooms/:id/availability` (public).
+- `GET /rooms/my-rooms` (host/admin) — đã populate `hostId` để hiện tên chủ nhà.
+- `POST /rooms`, `PATCH /rooms/:id`, `DELETE /rooms/:id` (host/admin, chủ phòng).
+- `POST /rooms/:id/images` (multipart, tối đa 5MB, lưu `public/uploads/rooms/`).
 
-**Favorite:** userId + roomId, index kép unique `(userId, roomId)` → 1 người chỉ lưu mỗi phòng 1 lần.
-
-**Quan hệ:** Booking tham chiếu User & Room; Review tham chiếu User & Room; Favorite tham chiếu User & Room; Room tham chiếu User (host).
-
-## 4. Module Rooms — CRUD + Lọc nâng cao
-
-**Controller routes (JWT where needed):**
-- `GET /rooms` (public) + `FilterRoomDto` query: city, roomType, guests, minPrice, maxPrice, keyword.
-- `GET /rooms?page=1&limit=12` → pagination `{ items, total, page, limit, totalPages }`.
-- `GET /rooms/:id` (public).
-- `GET /rooms/:id/availability` (public) → các khoảng ngày đã đặt.
-- `GET /rooms/my-rooms` (host) → phòng của tôi.
-- `POST /rooms` (host) → tạo phòng.
-- `POST /rooms/:id/images` (host/admin, multipart, tối đa 5MB) → upload ảnh.
-- `PATCH /rooms/:id` (host/admin, chủ phòng) → sửa.
-- `DELETE /rooms/:id` (host/admin, chủ phòng) → xóa.
-
-**Service `findAll(filter)`:** xây query động:
-- `status = AVAILABLE`
-- city → regex `address.city`
-- roomType → exact
-- guests → `capacity >= guests`
-- minPrice/maxPrice → `pricePerNight` range
+**`findAll(filter)`:** xây query động:
+- `status = available`
+- city → regex `address.city`; roomType → exact; guests → `capacity >= guests`
+- minPrice/maxPrice → `$gte/$lte` trên `pricePerNight`
 - keyword → `$or` name/description regex
 
-**RBAC sở hữu:** `update/remove` kiểm tra `room.hostId === userId` hoặc role admin. Lưu ý bug đã fix: `findById` populate hostId thành object → phải lấy `._id` trước khi so sánh (`(room.hostId as {_id})?._id ?? room.hostId`).
+**RBAC sở hữu:** `update/remove` so sánh hostId với userId hoặc role admin.
+Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? room.hostId` trước khi `.toString()`.
 
-**`findAvailability`:** trả các booking pending/confirmed chưa qua (`checkOutDate > now`), sort theo checkIn — FE hiển thị "Ngày đã có khách đặt".
+**`findAvailability`:** booking pending/confirmed có `checkOutDate > now`, sort theo checkIn; FE dùng để chặn ngày trùng trước khi gửi.
 
-## 5. Module Bookings — Luồng đặt phòng (TRỌNG TÂM)
+## 5. Module Bookings — luồng đặt phòng (trọng tâm)
 
-**`create(customerId, dto)`:**
-1. Parse & validate ngày (checkOut > checkIn).
-2. Tìm room → 404 nếu không có; từ chối nếu đang bảo trì.
-3. Kiểm tra `totalGuests <= room.capacity`.
-4. **Kiểm tra trùng lịch (overlap):**
+`create(customerId, dto)`:
+1. Validate ngày, bắt buộc `checkOut > checkIn`.
+2. Tìm phòng → 404 nếu thiếu; từ chối nếu `maintenance`.
+3. `totalGuests <= room.capacity`.
+4. **Overlap check:**
    ```js
    findOne({
      roomId,
@@ -82,79 +73,65 @@ src/utils/helpers.ts         # calculateNights(), formatCurrencyVND()
      checkOutDate: { $gt: checkIn },
    })
    ```
-   → nếu có → 400 "Phòng đã được đặt".
-5. Tính `nights = calculateNights(checkIn, checkOut)`, `totalPrice = nights * pricePerNight`.
-6. Lưu booking status PENDING.
+   → có → 400 "Phòng này đã được khách khác đặt...".
+5. `nights = calculateNights()`, `totalPrice = nights * pricePerNight`.
+6. Lưu booking `PENDING`, `paymentStatus: unpaid`.
 
-**Overlap logic giải thích:** Hai khoảng [A,B] và [C,D] trùng nhau khi `A < D && C < B`. Áp dụng cho booking đang pending/confirmed (bỏ qua cancelled/completed).
-
-**Các route:**
-- `POST /bookings` (customer, throttled 20/phút).
-- `GET /bookings` (admin) → tất cả.
-- `GET /bookings/my-bookings` (customer) → đơn của tôi.
-- `GET /bookings/host-bookings` (host) → đơn vào phòng của tôi (join qua room.hostId).
-- `GET /bookings/:id`.
-- `PATCH /bookings/:id/status` → host confirm/complete/cancel; customer chỉ cancel; admin mọi thứ.
-- `PATCH /bookings/:id/pay` → thanh toán giả lập, chuyển `paymentStatus` sang `paid`.
-- `PATCH /bookings/:id/refund` (admin) → chuyển `paymentStatus` sang `refunded`.
-
-**`updateStatus`:** kiểm tra quyền: customer chỉ được cancel đơn của mình; host chỉ đơn vào phòng mình; admin tất cả. Cũng xử lý populate `_id` như trên.
-
-**Chính sách hủy & cron:** khách chỉ được hủy trước 24 giờ so với check-in; `TasksService` chạy mỗi ngày để chuyển booking `confirmed` đã quá checkout sang `completed`.
+**Route khác:**
+- `GET /bookings` (admin), `/my-bookings` (customer), `/host-bookings` (host), `GET /bookings/:id`.
+- `PATCH /bookings/:id/status`: customer chỉ cancel; host xử lý đơn phòng mình; admin mọi thứ.
+- `PATCH /bookings/:id/pay` → `paid`; `/refund` (admin) → `refunded`.
+- Khách chỉ hủy trước **24h** so với check-in.
+- `TasksService` chạy cron mỗi ngày lúc **00:00** (`CronExpression.EVERY_DAY_AT_MIDNIGHT`) → chuyển `confirmed` quá checkout sang `completed`.
 
 ## 6. Module Reviews
 
-- `POST /reviews` (customer, đã đặt phòng? — theo code hiện tại chỉ yêu cầu JWT) → lưu review.
-- `GET /reviews/room/:roomId` → danh sách đánh giá.
-- `DELETE /reviews/:id`.
-- Service tự cập nhật `Room.rating` (trung bình) và `totalReviews` qua `RoomsService.updateRating`.
+- `POST /reviews` (JWT), `GET /reviews/room/:roomId`, `DELETE /reviews/:id` (người viết hoặc admin).
+- Sau mỗi review: tính lại điểm trung bình → `RoomsService.updateRating()` cập nhật `rating` + `totalReviews`.
+- Dữ liệu mẫu hiện có **48 đánh giá**, mỗi phòng ít nhất 2 review, điểm 4.5–5.0.
 
-## 7. Module Favorites (server-backed)
+## 7. Module Favorites
 
-- Entity `Favorite { userId, roomId, createdAt }`, index unique kép.
-- API:
-  - `GET /favorites` → danh sách phòng đã lưu (populate Room, sort mới nhất).
-  - `GET /favorites/ids` → mảng ID nhẹ (tô màu nút ♥).
-  - `POST /favorites/:roomId/toggle` → bật/tắt, trả `{ favorited, message }`.
-  - `POST /favorites/:roomId` → thêm (idempotent, upsert).
-  - `DELETE /favorites/:roomId` → xóa (404 nếu chưa lưu).
-- Tất cả yêu cầu JWT. Handle duplicate key `11000` khi race 2 lần toggle.
+- API: `GET /favorites`, `GET /favorites/ids`, `POST /favorites/:roomId/toggle`, `POST /favorites/:roomId`, `DELETE /favorites/:roomId`.
+- Tất cả cần JWT; xử lý duplicate key `11000` khi race.
+- `findMy()` đã populate `hostId` → thẻ phòng trong trang Yêu thích hiện tên chủ nhà thật.
 
-## 8. Seed data (`scripts/seed.ts`)
+## 8. Seed data (`src/scripts/seed.ts`)
 
-- Kết nối MongoDB theo `.env`.
-- Xóa dữ liệu cũ (users/rooms/bookings/reviews/favorites).
-- Tạo 3 tài khoản demo: customer/host/admin (password `123456`, bcrypt).
-- Tạo 24 phòng mẫu ở nhiều điểm đến, booking đa trạng thái, review mẫu và tài khoản customer thứ hai.
-- Chạy: `npm run build` rồi `npm run seed`.
+- Kết nối MongoDB theo `.env`; xóa sạch 5 collection rồi tạo lại.
+- 3 tài khoản: admin/host/customer, mật khẩu `123456` (bcrypt).
+- **24 homestay** ở nhiều điểm đến, ảnh thật Unsplash.
+- **48 đánh giá** (mỗi phòng ≥ 2), tự cập nhật rating/totalReviews.
+- 1 booking mẫu, trạng thái confirmed.
+- Chạy: `npm run build` → `npm run seed`. ⚠️ Seed sẽ thay toàn bộ dữ liệu hiện có.
 
-## 9. Helpers (`utils/helpers.ts`)
+## 9. Helpers
 
-- `calculateNights(checkIn, checkOut)` → số đêm.
-- `formatCurrencyVND(amount)` → format VND.
+- `calculateNights(checkIn, checkOut)` — số đêm (tối thiểu 1).
+- `formatCurrencyVND(amount)` — định dạng tiền Việt.
 
 ## 10. Demo gợi ý (TV2)
 
-1. Swagger: `GET /rooms?city=...&minPrice=...&maxPrice=...&guests=...` → filter.
-2. `POST /rooms` (host token) → tạo phòng; `PATCH/DELETE` → ownership check (403 nếu không phải chủ).
-3. Customer đặt phòng: `POST /bookings` → PENDING, totalPrice.
-4. Đặt lại cùng phòng cùng ngày → 400 trùng lịch.
-5. `GET /rooms/:id/availability` → hiển thị khoảng đã đặt.
-6. Host `PATCH /bookings/:id/status` → confirmed/completed.
-7. Customer review → `GET /reviews/room/:id` + rating phòng cập nhật.
+1. Swagger: `GET /rooms?city=Đà Lạt&minPrice=...&guests=4` → filter; `GET /rooms?page=2&limit=12` → phân trang.
+2. `POST /rooms` bằng token host → tạo phòng; dùng token khác → 403 (ownership).
+3. Customer `POST /bookings` → PENDING + tổng tiền đúng số đêm.
+4. Đặt trùng ngày → 400 overlap.
+5. `GET /rooms/:id/availability` → các khoảng đã đặt.
+6. Host `PATCH /bookings/:id/status` → confirmed; `pay/refund` → đổi paymentStatus.
+7. `POST /reviews` → `GET /reviews/room/:id` + rating phòng đổi.
 8. `POST /favorites/:roomId/toggle` → `{ favorited: true }`; `GET /favorites/ids`.
 
 ## 11. Câu hỏi likely (TV2)
 
-- **Overlap query giải thích?** → Hai khoảng thời gian giao nhau khi start1 < end2 && start2 < end1; chỉ xét booking pending/confirmed.
-- **Vì sao populate rồi phải lấy `_id`?** → Mongoose populate thay hostId bằng document user; so sánh object !== string → 403 sai. Fix: `(obj._id ?? obj)`.
-- **Filter động xây thế nào?** → Object query rỗng, conditionally thêm key; MongoDB query linh hoạt.
-- **Rating trung bình cập nhật khi nào?** → Sau mỗi review mới, service tính lại và gọi `updateRating`.
-- **Index unique kép để làm gì?** → Chống duplicate favorite ở mức DB (race condition).
-- **Seed script chạy từ dist?** → Nest build output `dist/scripts/seed.js`, package.json script trỏ đúng (đã fix BUG-01).
+- **Overlap query?** → Hai khoảng giao nhau khi `start1 < end2 && start2 < end1`; chỉ xét pending/confirmed.
+- **Vì sao populate rồi lấy `_id`?** → Populate thay ObjectId bằng document user; so sánh object với string → 403 sai.
+- **Filter động?** → Object query rỗng, conditionally thêm key.
+- **Rating cập nhật khi nào?** → Ngay sau khi lưu review mới.
+- **Index unique kép Favorite?** → Chống duplicate ở tầng DB.
+- **Seed trả bao nhiêu dữ liệu?** → 3 users, 24 rooms, 48 reviews, 1 booking.
 
 ## 12. Ghi chú học thêm
 
-- Mongoose: Schema, Model, populate, query operators ($regex, $gte, $lte, $in, $or).
-- `docs/ARCHITECTURE.md` mục "Luồng Đặt Phòng & Kiểm Tra Trùng Lịch".
-- `docs/BUGS.md` BUG-02/03 (upload ảnh, chính sách hủy) là hướng phát triển.
+- Mongoose: Schema, Model, populate, `$regex`, `$gte`, `$lte`, `$in`, `$or`.
+- `docs/ARCHITECTURE.md` → luồng đặt phòng & overlap.
+- `docs/BUGS.md` → BUG-02 (upload ảnh) và BUG-03 (chính sách hủy) đã xử lý.
