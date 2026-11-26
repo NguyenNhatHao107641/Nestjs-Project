@@ -412,7 +412,7 @@
       guests: { min: 1, max: 10, value: 2 },
       bookingInFlight: false,
       page: 1,
-      limit: 24,
+      limit: 12,
       total: 0,
       totalPages: 1,
     };
@@ -425,7 +425,7 @@
       $('#resultCount').textContent = 'Đang tải homestay từ hệ thống…';
 
       $('#pagination').innerHTML = '';
-      grid.innerHTML = Array.from({ length: 12 }, () => `
+      grid.innerHTML = Array.from({ length: state.limit }, () => `
         <div class="skeleton">
           <div class="aspect-[4/3] rounded-2xl bg-slate-200"></div>
           <div class="px-1 pt-4">
