@@ -1,8 +1,9 @@
 # Phần 2 — Nghiệp vụ cốt lõi & Dữ liệu (Thành viên 2)
 
-> **Phạm vi:** schema dữ liệu (Room, Booking, Review, Favorite), CRUD phòng + lọc/phân trang,
-> đặt phòng chống trùng lịch + tính tiền, quản lý đơn, thanh toán giả lập, hủy trước 24h,
-> cron hoàn thành đơn, đánh giá tự cập nhật rating, phòng yêu thích, upload ảnh và seed **344 phòng / 1.328 đánh giá** tại 64 tỉnh/thành.
+> **Phạm vi:** schema dữ liệu (Room, Booking, Review, Favorite, Voucher), CRUD phòng + lọc/phân trang,
+> đặt phòng chống trùng lịch + tính tiền theo đêm + mã giảm giá, quản lý đơn, thanh toán giả lập,
+> hủy trước 24h, đánh giá tự cập nhật rating, phòng yêu thích, upload ảnh và seed **344 phòng / 1.328 đánh giá** tại 64 tỉnh/thành.
+> *Cron chạy job do TV1 phụ trách; TV2 phụ trách hàm nghiệp vụ mà cron gọi tới.*
 
 ## 1. Mục tiêu phần này
 
@@ -10,18 +11,18 @@
 - Hiểu thuật toán overlap chống trùng lịch.
 - Hiểu filter động và phân trang `page/limit`.
 - Hiểu RBAC ở mức dữ liệu (host chỉ sửa phòng của mình).
+- Hiểu cách tính tiền theo đêm, phụ thu cuối tuần và mã giảm giá (voucher).
 - Hiểu seed tạo dữ liệu mẫu đầy đủ cho buổi demo.
 
 ## 2. File phụ trách
 
 ```
-src/entities/{room,booking,review,favorite}.entity.ts
+src/entities/{room,booking,review,favorite,voucher}.entity.ts
 src/modules/rooms/*          # CRUD, filter, pagination, availability, upload ảnh
-src/modules/bookings/*       # đặt phòng, quản lý đơn, pay/refund
+src/modules/bookings/*       # đặt phòng, tính tiền, voucher, quản lý đơn, pay/refund
 src/modules/reviews/*
 src/modules/favorites/*
-src/modules/tasks/*          # cron tự complete booking quá hạn
-src/scripts/seed.ts          # 27 users + 344 rooms + 1.328 reviews + 1 booking
+src/scripts/seed.ts          # 27 users + 344 rooms + 1.328 reviews + 1 booking + 1 voucher
 src/scripts/data/provinces.ts # 64 tỉnh/thành: tọa độ Wikipedia + alias (ảnh chỉ tham khảo)
 src/scripts/data/catalog.ts   # Bộ sinh tên, mô tả, tiện ích và review có avatar
 src/utils/helpers.ts         # calculateNights(), formatCurrencyVND()
@@ -33,9 +34,10 @@ src/utils/helpers.ts         # calculateNights(), formatCurrencyVND()
 |---|---|
 | **User** (TV1) | email(unique), password(hash), role `admin/host/customer`, refreshToken(hash), fullName, phone, avatar |
 | **Room** | name, description, roomType `standard/deluxe/suite/villa/entire_homestay`, pricePerNight, capacity, bedroomCount, bathroomCount, address{street,district,city,country}, amenities[], images[], hostId → User, status `available/booked/maintenance`, rating, totalReviews |
-| **Booking** | customerId → User, roomId → Room, checkInDate, checkOutDate, totalGuests, numberOfNights, totalPrice, status `pending/confirmed/cancelled/completed`, paymentStatus `unpaid/paid/refunded`, note |
+| **Booking** | customerId → User, roomId → Room, checkInDate, checkOutDate, totalGuests, numberOfNights, **basePrice, discountAmount, voucherCode**, totalPrice, status `pending/confirmed/cancelled/completed`, paymentStatus `unpaid/paid/refunded`, note |
 | **Review** | customerId → User, roomId → Room, rating 1–5, comment |
 | **Favorite** | userId + roomId, index kép unique `(userId, roomId)` |
+| **Voucher** | code(unique, uppercase), discountPercent 1–100, maxDiscount (0 = không giới hạn), active, expiresAt |
 
 Quan hệ: Booking/Review/Favorite đều tham chiếu User + Room; Room tham chiếu User (host).
 
@@ -76,15 +78,23 @@ Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? 
    })
    ```
    → có → 400 "Phòng này đã được khách khác đặt...".
-5. `nights = calculateNights()`, `totalPrice = nights * pricePerNight`.
-6. Lưu booking `PENDING`, `paymentStatus: unpaid`.
+5. **Tính tiền theo từng đêm** (không phải `nights × giá`):
+   - Mỗi đêm cộng `pricePerNight`; **thứ Sáu/thứ Bảy +10%**.
+   - Ở **từ 3 đêm trở lên giảm 5%** trên tổng.
+   - Làm tròn về bội số 1.000đ → `basePrice`.
+6. **Áp voucher** (nếu `dto.voucherCode`): tìm `code` (uppercase) + `active: true` + chưa hết hạn;
+   không có → 400 "Mã giảm giá không hợp lệ hoặc đã hết hạn".
+   `discountAmount = min(basePrice × discountPercent%, maxDiscount)`, `totalPrice = max(0, basePrice - discount)`.
+7. Lưu booking `PENDING`, `paymentStatus: unpaid`, kèm `basePrice/discountAmount/voucherCode` để đối soát sau.
+8. Gửi email xác nhận nếu có cấu hình SMTP; **lỗi email không làm fail request**.
 
 **Route khác:**
 - `GET /bookings` (admin), `/my-bookings` (customer), `/host-bookings` (host), `GET /bookings/:id`.
 - `PATCH /bookings/:id/status`: customer chỉ cancel; host xử lý đơn phòng mình; admin mọi thứ.
 - `PATCH /bookings/:id/pay` → `paid`; `/refund` (admin) → `refunded`.
+- `POST /bookings/vouchers` (admin, `CreateVoucherDto`) và `GET /bookings/vouchers` → tạo/liệt kê mã giảm giá.
 - Khách chỉ hủy trước **24h** so với check-in.
-- `TasksService` chạy cron mỗi ngày lúc **00:00** (`CronExpression.EVERY_DAY_AT_MIDNIGHT`) → chuyển `confirmed` quá checkout sang `completed`.
+- Hai hàm phục vụ cron (TV1 gọi): `autoCompleteExpired()` đơn `confirmed` quá checkout → `completed`; `expireStalePending()` đơn `pending` quá `checkInDate` → `cancelled` để trả lại lịch trống.
 
 ## 6. Module Reviews
 
@@ -102,11 +112,12 @@ Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? 
 
 ## 8. Seed data (`src/scripts/seed.ts`)
 
-- Kết nối MongoDB theo `.env`; xóa sạch 5 collection rồi tạo lại.
+- Kết nối MongoDB theo `.env`; xóa sạch 6 collection (users, rooms, bookings, reviews, favorites, vouchers) rồi tạo lại.
 - 3 tài khoản: admin/host/customer, mật khẩu `123456` (bcrypt).
 - **344 homestay** tại **64 tỉnh/thành** (63 tỉnh cũ + Huế), mỗi tỉnh ít nhất 5 phòng, ảnh homestay ngẫu nhiên từ Unsplash.
 - **1.328 đánh giá** (mỗi phòng 2–4), tự cập nhật rating/totalReviews, hiển thị avatar khách thật.
 - 1 booking mẫu, trạng thái confirmed.
+- **1 voucher mẫu `GIAM10`**: giảm 10%, tối đa 500.000đ, đang active.
 - Chạy: `npm run build` → `npm run seed`. ⚠️ Seed sẽ thay toàn bộ dữ liệu hiện có.
 
 ## 9. Helpers
@@ -118,12 +129,13 @@ Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? 
 
 1. Swagger: `GET /rooms?city=Đà Lạt&minPrice=...&guests=4` → filter; `GET /rooms?page=2&limit=12` → phân trang.
 2. `POST /rooms` bằng token host → tạo phòng; dùng token khác → 403 (ownership).
-3. Customer `POST /bookings` → PENDING + tổng tiền đúng số đêm.
-4. Đặt trùng ngày → 400 overlap.
-5. `GET /rooms/:id/availability` → các khoảng đã đặt.
-6. Host `PATCH /bookings/:id/status` → confirmed; `pay/refund` → đổi paymentStatus.
-7. `POST /reviews` → `GET /reviews/room/:id` + rating phòng đổi.
-8. `POST /favorites/:roomId/toggle` → `{ favorited: true }`; `GET /favorites/ids`.
+3. Customer `POST /bookings` → PENDING + tổng tiền đúng số đêm (thứ Sáu/Bảy +10%, từ 3 đêm −5%).
+4. `POST /bookings` kèm `voucherCode: "GIAM10"` → `discountAmount` > 0, `totalPrice` giảm; mã sai → 400.
+5. Đặt trùng ngày → 400 overlap.
+6. `GET /rooms/:id/availability` → các khoảng đã đặt.
+7. Host `PATCH /bookings/:id/status` → confirmed; `pay/refund` → đổi paymentStatus.
+8. `POST /reviews` → `GET /reviews/room/:id` + rating phòng đổi.
+9. `POST /favorites/:roomId/toggle` → `{ favorited: true }`; `GET /favorites/ids`.
 
 ## 11. Câu hỏi likely (TV2)
 
@@ -132,7 +144,9 @@ Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? 
 - **Filter động?** → Object query rỗng, conditionally thêm key.
 - **Rating cập nhật khi nào?** → Ngay sau khi lưu review mới.
 - **Index unique kép Favorite?** → Chống duplicate ở tầng DB.
-- **Seed trả bao nhiêu dữ liệu?** → 27 users (3 demo + 24 khách có avatar), 344 rooms, 1.328 reviews, 1 booking.
+- **Tính tiền thế nào?** → Cộng giá từng đêm, thứ Sáu/Bảy +10%, từ 3 đêm −5%, làm tròn 1.000đ, rồi trừ voucher.
+- **Voucher giảm giá ra sao?** → `min(basePrice × %, maxDiscount)`; `maxDiscount = 0` nghĩa là không giới hạn; hết hạn hoặc inactive → 400.
+- **Seed trả bao nhiêu dữ liệu?** → 27 users (3 demo + 24 khách có avatar), 344 rooms, 1.328 reviews, 1 booking, 1 voucher `GIAM10`.
 
 ## 12. Ghi chú học thêm
 

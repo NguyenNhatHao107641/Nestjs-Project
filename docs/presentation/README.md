@@ -13,7 +13,7 @@
 | Tên dự án | **HD Home** — Website Quản lý và Đặt phòng Homestay / Khách sạn |
 | Kiến trúc | Modular & MVC (NestJS 12), MongoDB (Mongoose 9), REST + GraphQL |
 | Vai trò người dùng | Admin, Host (chủ nhà), Customer (khách) |
-| Tính năng chính | JWT + Refresh Token, RBAC, CRUD phòng, lọc + phân trang 12 phòng/trang, upload ảnh, đặt phòng chống trùng lịch, tính tiền, thanh toán giả lập, hủy trước 24h, cron hoàn thành đơn, đánh giá (tự cập nhật rating), phòng yêu thích, lịch trống, rate limiting, **chat AI Gemini** |
+| Tính năng chính | JWT + Refresh Token, RBAC, CRUD phòng, lọc + phân trang 12 phòng/trang, upload ảnh, đặt phòng chống trùng lịch, tính tiền theo đêm (phụ thu cuối tuần), **mã giảm giá (voucher)**, thanh toán giả lập, hủy trước 24h, cron hoàn thành đơn, đánh giá (tự cập nhật rating), phòng yêu thích, lịch trống, rate limiting, **chat AI Gemini** |
 | Frontend | Multi-page HTML tĩnh do chính NestJS phục vụ, Tailwind CDN, JS thuần; thiết kế tập trung qua `DESIGN.md`, `theme.css`, hiệu ứng `motion.js` (GSAP) |
 | Dữ liệu mẫu | **344 homestay tại 64 tỉnh/thành, 1.328 đánh giá có avatar, 27 tài khoản, 1 đơn đặt phòng**; tìm tên tỉnh cũ (Quảng Nam…) vẫn ra phòng |
 | Tài liệu API | Swagger `/api/docs`, GraphQL Playground `/graphql` |
@@ -29,9 +29,14 @@
 
 | Thành viên | Phần | Trọng tâm | File chính |
 |---|---|---|---|
-| **TV1** | Kiến trúc, Auth & Bảo mật | Bootstrap, Module, Config, DB, middleware, JWT/Refresh, Users, Guards/Filters/Interceptors, Rate limit, **backend Chat Gemini** | `src/main.ts`, `app.module.ts`, `config/*`, `modules/auth`, `modules/users`, `modules/chat`, `common/*` |
-| **TV2** | Room, Booking & Nghiệp vụ cốt lõi | Schema, CRUD phòng, filter/pagination, availability, upload ảnh, booking, payment, cancellation, cron, reviews, favorites, seed 344 phòng/1.328 review tại 64 tỉnh | `entities/*`, `modules/rooms`, `bookings`, `reviews`, `favorites`, `tasks`, `scripts/seed.ts` |
+| **TV1** | Kiến trúc, Auth & Bảo mật | Bootstrap, Module, Config, DB, middleware, JWT/Refresh, Users, Guards/Filters/Interceptors, Rate limit, **backend Chat Gemini**, **cron + index DB** | `src/main.ts`, `app.module.ts`, `config/*`, `modules/auth`, `modules/users`, `modules/chat`, `modules/tasks`, `scripts/indexes.ts`, `common/*` |
+| **TV2** | Room, Booking & Nghiệp vụ cốt lõi | Schema, CRUD phòng, filter/pagination, availability, upload ảnh, booking, **tính tiền theo đêm + voucher**, payment, cancellation, reviews, favorites, seed 344 phòng/1.328 review tại 64 tỉnh | `entities/*`, `modules/rooms`, `bookings`, `reviews`, `favorites`, `scripts/seed.ts` |
 | **TV3** | Frontend & Tích hợp | 8 trang HTML, assets dùng chung, `DESIGN.md`/theme/GSAP, widget chat, GraphQL, Swagger, test, tài liệu | `public/*`, `DESIGN.md`, `modules/graphql`, `docs/*`, `test/*` |
+
+> **Ranh giới cần nói rõ khi bảo vệ:**
+> - **Cron:** TV1 nói *job chạy lúc nào* (`TasksService`), TV2 nói *nghiệp vụ job gọi tới* (`autoCompleteExpired`, `expireStalePending`).
+> - **Chat AI:** TV1 nói *backend* (`POST /chat`, Gemini, fallback), TV3 nói *widget* (`chat.js`, chip gợi ý, lịch sử localStorage).
+> - **Docs/test:** TV3 sở hữu nhưng chỉ nhắc 1 câu, dành thời gian cho demo.
 
 > File hướng dẫn riêng:
 > - [`part1-backend-foundation.md`](./part1-backend-foundation.md) — TV1
@@ -44,7 +49,7 @@
 
 1. **Giới thiệu (1 phút)** — cả nhóm: tên HD Home, mục tiêu, tech stack, 3 vai trò, 344 phòng thật tại 64 tỉnh thành.
 2. **TV1 (5 phút)** — kiến trúc NestJS, luồng request, JWT + Refresh, RBAC, rate limiting, backend chat Gemini.
-3. **TV2 (7 phút)** — schema, CRUD/filter/pagination, availability, overlap booking, tính tiền, payment/cancel, cron, review, favorites, seed.
+3. **TV2 (7 phút)** — schema, CRUD/filter/pagination, availability, overlap booking, tính tiền theo đêm + voucher, payment/cancel, review, favorites, seed.
 4. **TV3 (5 phút)** — demo 3 vai trò, DESIGN.md/GSAP, auto refresh token, chat AI, GraphQL, Swagger, test.
 5. **Kết luận & Q&A (2 phút)** — điểm mạnh, hạn chế, hướng phát triển.
 
@@ -54,13 +59,14 @@
 
 - [ ] MongoDB đang chạy (`mongod` hoặc Atlas) — kiểm tra `MONGODB_URI` trong `.env`.
 - [ ] Có `GEMINI_API_KEY` và `GEMINI_MODEL=gemini-2.5-flash` trong `.env`; **không commit `.env`**.
-- [ ] `npm run build` + `npm run seed` → 27 tài khoản, 344 phòng tại 64 tỉnh, 1.328 đánh giá, 1 đơn.
+- [ ] `npm run build` + `npm run seed` → 27 tài khoản, 344 phòng tại 64 tỉnh, 1.328 đánh giá, 1 đơn, 1 voucher `GIAM10`.
 - [ ] `npm run start:dev`, mở `http://localhost:3000` (nhấn Ctrl+F5 nếu giao diện cũ).
 - [ ] Mở sẵn Swagger `/api/docs` và GraphQL `/graphql`.
 - [ ] Test nhanh: đặt trùng lịch → 400 tiếng Việt.
+- [ ] Test voucher: đặt kèm `GIAM10` → tổng tiền giảm; mã sai → 400.
 - [ ] Test phân trang: 12 phòng/trang, sang trang 2, đổi bộ lọc → về trang 1.
 - [ ] Test nút **Khám phá** → cuộn tới danh sách phòng (`#rooms`).
-- [ ] Test chat: bấm nút chat →chip "Phòng Đà Lạt" → AI gợi ý phòng thật từ DB.
+- [ ] Test chat: bấm nút chat → chip "Phòng Đà Lạt" → AI gợi ý phòng thật từ DB.
 - [ ] Test rate limit: đập login 11 lần → 429 tiếng Việt.
 
 ---
@@ -74,6 +80,8 @@
 - **FE tự refresh token?** → `api.js` bắt 401 → `/auth/refresh` → retry 1 lần → vẫn 401 thì logout.
 - **Rate limiting?** → `@nestjs/throttler`, mặc định 120 req/phút/IP, siết riêng login/register/refresh/booking/chat.
 - **Phân trang thế nào?** → `GET /rooms?page=&limit=12` trả `{ items, total, page, limit, totalPages }`; FE render nút ‹ 1 2 ›.
+- **Tính tiền & voucher?** → Cộng giá từng đêm (thứ Sáu/Bảy +10%, từ 3 đêm −5%), làm tròn 1.000đ; voucher giảm `min(base × %, maxDiscount)`, mã sai/hết hạn → 400.
+- **Cron làm gì?** → 00:00 mỗi ngày tự `completed` đơn quá checkout; mỗi giờ hủy đơn `pending` quá ngày nhận để trả lịch trống.
 - **Chat AI hoạt động ra sao?** → `POST /chat` gọi Gemini kèm danh sách phòng từ DB; có fallback rule-based nếu key lỗi/quá tải.
 - **Tại sao có `DESIGN.md`?** → Tài liệu thiết kế chuẩn (màu, font, bo góc, icon) để AI và nhóm cùng làm giao diện nhất quán.
 - **GraphQL làm gì?** → Query phòng `getRooms`, `getRoomById` song song REST.
@@ -90,10 +98,11 @@ src/
 ├── entities/user.entity.ts                                     → TV1
 ├── common/*                                                    → TV1
 ├── modules/auth/*, modules/users/*, modules/chat/*             → TV1
+├── modules/tasks/*, scripts/indexes.ts                         → TV1
 │
-├── entities/{room,booking,review,favorite}.entity.ts           → TV2
-├── modules/{rooms,bookings,reviews,favorites,tasks}/*          → TV2
-├── scripts/seed.ts, utils/helpers.ts                           → TV2
+├── entities/{room,booking,review,favorite,voucher}.entity.ts   → TV2
+├── modules/{rooms,bookings,reviews,favorites}/*                → TV2
+├── scripts/seed.ts, scripts/data/*, utils/helpers.ts           → TV2
 │
 ├── modules/graphql/*                                           → TV3
 ├── public/index.html, auth.html, room.html, favorites.html,    → TV3

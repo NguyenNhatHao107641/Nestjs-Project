@@ -1,8 +1,9 @@
 # Phần 3 — Frontend HD Home & Tích hợp (Thành viên 3)
 
 > **Phạm vi:** 8 trang HTML tĩnh do NestJS phục vụ, assets JS dùng chung, thiết kế tập trung qua
-> `DESIGN.md`, hiệu ứng GSAP, widget chat AI, phân quyền hiển thị, phân trang, GraphQL, Swagger,
-> tài liệu và test. TV3 tập trung demo tích hợp; không trình bày sâu nghiệp vụ backend.
+> `DESIGN.md`, hiệu ứng GSAP, widget chat AI, phân quyền hiển thị, phân trang, GraphQL và Swagger.
+> `docs/` và `test/` **thuộc quyền sở hữu của TV3 nhưng chỉ nhắc 1 câu khi trình bày** — thời gian dành cho demo.
+> TV3 tập trung demo tích hợp; không trình bày sâu nghiệp vụ backend.
 
 ## 1. Mục tiêu phần này
 
@@ -102,6 +103,8 @@ HTML → Auth.loadUser() → api.js GET /users/me (Bearer)
 - `RoomResolver`: `getRooms`, `getRoomById`; types `RoomGqlType`, `AddressGqlType`.
 - Swagger `/api/docs`.
 - Test: `npm run test` (unit 1/1), `npm run test:e2e` (2/2). E2E replicate bootstrap `main.ts`.
+- **Cách nói gọn (1 câu):** "Ngoài phần giao diện, nhóm có unit test, e2e test và bộ tài liệu trong `docs/`; em xin dành thời gian cho demo."
+- **Không trình bày:** chi tiết từng file trong `docs/`, cách viết test, `WORKLOG`. Giảng viên hỏi mới mở.
 
 ## 12. Demo gợi ý (TV3)
 
