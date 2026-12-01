@@ -12,6 +12,11 @@ import { CreateRoomDto } from './dto/create-room.dto.js';
 import { UpdateRoomDto } from './dto/update-room.dto.js';
 import { FilterRoomDto } from './dto/filter-room.dto.js';
 
+/** Tránh RegExp injection khi người dùng gõ ký tự đặc biệt vào ô tìm kiếm. */
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 /**
  * Bài 03 & 06: Rooms Service xử lý nghiệp vụ quản lý homestay / khách sạn
  */
@@ -31,6 +36,7 @@ export class RoomsService {
     const room = new this.roomModel({
       ...createRoomDto,
       hostId: new Types.ObjectId(hostId),
+      approvalStatus: 'pending',
     });
     return room.save();
   }
@@ -38,10 +44,22 @@ export class RoomsService {
   async findAll(filter: FilterRoomDto): Promise<any> {
     const query: Record<string, any> = {
       status: RoomStatus.AVAILABLE,
+      approvalStatus: filter.approvalStatus || 'approved',
     };
 
+    const and: Record<string, any>[] = [];
+
     if (filter.city) {
-      query['address.city'] = { $regex: new RegExp(filter.city, 'i') };
+      const city = escapeRegex(filter.city.trim());
+      and.push({
+        $or: [
+          { 'address.city': { $regex: city, $options: 'i' } },
+          { 'address.province': { $regex: city, $options: 'i' } },
+          { 'address.canonicalProvince': { $regex: city, $options: 'i' } },
+          { 'address.aliases': { $regex: city, $options: 'i' } },
+          { 'address.district': { $regex: city, $options: 'i' } },
+        ],
+      });
     }
 
     if (filter.roomType) {
@@ -62,11 +80,28 @@ export class RoomsService {
       }
     }
 
+    if (filter.amenities) {
+      const wanted = filter.amenities
+        .split(',')
+        .map((a) => escapeRegex(a.trim()))
+        .filter(Boolean);
+      wanted.forEach((amenity) => {
+        and.push({ amenities: { $regex: amenity, $options: 'i' } });
+      });
+    }
+
     if (filter.keyword) {
-      query.$or = [
-        { name: { $regex: new RegExp(filter.keyword, 'i') } },
-        { description: { $regex: new RegExp(filter.keyword, 'i') } },
-      ];
+      const keyword = escapeRegex(filter.keyword.trim());
+      and.push({
+        $or: [
+          { name: { $regex: keyword, $options: 'i' } },
+          { description: { $regex: keyword, $options: 'i' } },
+        ],
+      });
+    }
+
+    if (and.length > 0) {
+      query.$and = and;
     }
 
     const usePagination = !!filter.page || !!filter.limit;
@@ -126,6 +161,64 @@ export class RoomsService {
       throw new NotFoundException(`Không tìm thấy phòng với ID: ${id}`);
     }
     return room;
+  }
+
+  async setApproval(
+    id: Types.ObjectId | string,
+    status: 'approved' | 'pending' | 'rejected',
+  ): Promise<RoomDocument> {
+    const room = await this.roomModel
+      .findByIdAndUpdate(id, { approvalStatus: status }, { new: true })
+      .exec();
+    if (!room) throw new NotFoundException(`Không tìm thấy phòng với ID: ${id}`);
+    return room;
+  }
+
+  async getStats() {
+    const [row] = await this.roomModel
+      .aggregate([
+        { $match: { status: RoomStatus.AVAILABLE, approvalStatus: 'approved' } },
+        {
+          $group: {
+            _id: null,
+            rooms: { $sum: 1 },
+            reviews: { $sum: '$totalReviews' },
+            ratingSum: { $sum: { $multiply: ['$rating', '$totalReviews'] } },
+          },
+        },
+      ])
+      .exec();
+    const reviews = row?.reviews || 0;
+    return {
+      rooms: row?.rooms || 0,
+      reviews,
+      avgRating: reviews ? Number(((row.ratingSum || 0) / reviews).toFixed(1)) : 5,
+    };
+  }
+
+  /** Dữ liệu nhẹ cho bản đồ Leaflet: không trả mô tả hay danh sách tiện ích. */
+  async findMapItems(): Promise<any[]> {
+    const rooms = await this.roomModel
+      .find({ status: RoomStatus.AVAILABLE })
+      .select('name pricePerNight rating totalReviews address images')
+      .limit(500)
+      .lean()
+      .exec();
+    return rooms
+      .filter((r: any) => r.address?.coordinates?.lat && r.address?.coordinates?.lng)
+      .map((r: any) => ({
+        id: String(r._id),
+        name: r.name,
+        city: r.address.city || r.address.province,
+        province: r.address.province,
+        canonicalProvince: r.address.canonicalProvince,
+        price: r.pricePerNight,
+        rating: r.rating,
+        reviews: r.totalReviews,
+        lat: r.address.coordinates.lat,
+        lng: r.address.coordinates.lng,
+        image: r.images?.[0] || '',
+      }));
   }
 
   async findByHost(hostId: string): Promise<RoomDocument[]> {

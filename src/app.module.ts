@@ -13,6 +13,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { LoggerMiddleware } from './common/middlewares/logger.middleware.js';
 import { VNThrottlerGuard } from './common/guards/vn-throttler.guard.js';
+import { Room, RoomSchema } from './entities/room.entity.js';
 
 // Các module chức năng (theo cấu trúc Bài 02)
 import { UsersModule } from './modules/users/users.module.js';
@@ -48,6 +49,9 @@ import { AppGraphQLModule } from './modules/graphql/app-graphql.module.js';
       }),
       inject: [ConfigService],
     }),
+
+    // Model dùng cho endpoint /api/health
+    MongooseModule.forFeature([{ name: Room.name, schema: RoomSchema }]),
 
     // Giới hạn tần suất gọi API (rate limiting): mặc định 120 req/phút cho mỗi IP
     ThrottlerModule.forRoot([

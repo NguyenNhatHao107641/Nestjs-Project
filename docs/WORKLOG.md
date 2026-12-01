@@ -5,6 +5,44 @@ Lỗi kỹ thuật được theo dõi riêng tại `docs/BUGS.md`; kiến trúc 
 
 ---
 
+## 📅 [2026-11-29] Phiên 5 — Hoàn thiện 5 nhóm chức năng
+
+1. **Bảo mật:** `RegisterDto` chỉ nhận `customer|host`; `AuthService`/`UsersService` ép role ở server; `POST /users` chỉ admin; `GET/PATCH /users/:id` và `GET /bookings/:id` kiểm tra ownership; `findById` ẩn `password`; refresh token single-flight; `nextUrl()` chỉ nhận đường dẫn tương đối; escape `fullName`.
+1b. **MongoDB:** seed ghi `approvalStatus:'approved'` cho 344 phòng (thiếu trường này làm API lọc trả 0 bản ghi); `npm run db:index` tạo 12 index cho rooms/bookings/reviews/favorites/users/vouchers và bỏ qua collection chưa tồn tại.
+2. **Trải nghiệm khách:** `GET /rooms/map` + bản đồ Leaflet 344 điểm, lọc theo `amenities`, chip gợi ý nhanh, so sánh 2–3 phòng, lịch availability dạng calendar, "đã xem gần đây", link đăng ký host từ hero dẫn đúng radio.
+3. **Chủ nhà/Admin:** biểu đồ doanh thu 6 tháng (Chart.js), `approvalStatus` cho phòng mới + `PATCH /rooms/:id/approve`, admin duyệt phòng trong dashboard.
+4. **Chat:** trả kèm 3 card phòng (`data.rooms`) dẫn tới `room.html`; animation panel/bubble/typing dots; chỉ cache câu AI thành công; dark mode cho widget; lịch sử lưu tại `users.chatHistory` (40 lượt gần nhất) và nạp lại khi đăng nhập.
+5. **Nghiệp vụ đặt phòng:** giá theo đêm +10% thứ Sáu/Tết, -5% nếu ở từ 3 đêm; voucher `GIAM10` (-10%, tối đa 500.000đ) với `POST /bookings/vouchers` cho admin; đơn lưu `basePrice`, `discountAmount`, `voucherCode`.
+6. **Hạ tầng:** `GET /api/health`, `GET /rooms/stats`, graceful shutdown, cron `expire-stale-pending` mỗi giờ, DB cache 30s cho chat, chụp lại 8 ảnh giao diện theo dữ liệu mới.
+
+Kiểm chứng: map 344 điểm, health `ok`, đăng ký `role=admin` bị từ chối 400, `/users/me` không trả `password`, chat trả 3 card phòng. `npm run build` ✅.
+
+---
+
+## 📅 [2026-11-27] Phiên 4 — Nâng cấp bộ dữ liệu: 64 tỉnh/thành, ảnh và tọa độ thật, avatar đánh giá
+
+### 1. Phủ 64 đầu địa danh, mỗi nơi ít nhất 5 homestay
+- File mới `src/scripts/data/provinces.ts`: 64 tỉnh/thành (63 tỉnh cũ trước sáp nhập 2025 + `Huế` theo tên mới), mỗi tỉnh có `capital`, tọa độ WGS84 (nguồn Wikipedia), `canonical` (tên tỉnh sau 2025) và `aliases` (tên cũ/tên mới/thủ phủ/không dấu). Ảnh danh lam từ Wikimedia chỉ lưu tham khảo; ảnh phòng lấy ngẫu nhiên từ Unsplash.
+- File mới `src/scripts/data/catalog.ts`: sinh tên phòng theo 6 nhóm cảnh quan (mountain/beach/city/delta/heritage/highland), mô tả, tiện ích, giá, ảnh nội thất Unsplash và 20 mẫu bình luận đánh giá.
+- `src/scripts/seed.ts`: giữ nguyên 24 phòng gốc rồi sinh thêm `64 × 5 = 320` phòng → tổng **344 phòng**. 24 phòng gốc cũng được bổ sung `province/canonicalProvince/aliases/coordinates` nếu khớp địa danh.
+
+### 2. Tìm kiếm theo tên tỉnh cũ vẫn ra phòng
+- `Address` trong `room.entity.ts` thêm `province`, `canonicalProvince`, `aliases`, `coordinates`.
+- `RoomsService.findAll()` tìm trên `address.city`, `address.province`, `address.canonicalProvince`, `address.aliases`, `address.district` và escape ký tự regex để tránh injection. Đồng thời gộp điều kiện `keyword` vào `$and` thay vì đè `$or`.
+- Kiểm chứng qua API: `?city=Quảng Nam` và `?city=quang nam` đều trả 6 phòng; `Bình Thuận` 6; `Lâm Đồng` 20 (gom cả Đắk Nông, Bình Thuận cũ); `Hà Giang` 5.
+
+### 3. Nhiều đánh giá hơn, có avatar thật
+- Seed tạo thêm **24 tài khoản khách mẫu** `guest01…guest24@homestay.com` với ảnh chân dung thật từ randomuser.me; 3 tài khoản demo cũng có avatar.
+- Tổng đánh giá **1.328** (mỗi phòng 2–4). `GET /reviews/room/:id` populate `fullName avatar` → `room.html` hiển thị avatar khách thật (đã sửa thêm lỗi `'★'.repeat()` với điểm lẻ).
+- `room.html` hiển thị tên tỉnh hiện tại sau sáp nhập và link Google Maps theo tọa độ thực của homestay.
+
+### 4. Đồng bộ giao diện và tài liệu
+- `public/assets/provinces.js`: danh sách 64 tỉnh cho datalist ô "Địa điểm" và lưới 64 liên kết "Khám phá" ở footer `index.html`.
+- Cập nhật `README.md`, `docs/presentation/*`, thêm `.env.example`.
+- Kiểm chứng bằng `npm run build`, chạy seed + API trên MongoDB in-memory: 27 users, 344 rooms, 1.328 reviews, 1 booking; `npm test` 1/1 đạt.
+
+---
+
 ## 📅 [2026-11-17] Phiên 3 — Favorites, Availability, Rate Limiting
 
 ### 1. Phòng yêu thích (Favorites) — lưu trên server

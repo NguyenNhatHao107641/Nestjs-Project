@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script>
     tailwind.config = { darkMode: "class",
       theme: { extend: {
@@ -63,6 +64,11 @@
         <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Doanh thu (đã xác nhận)</p>
         <p id="statRevenue" class="mt-1.5 text-2xl font-extrabold text-emerald-600">—</p>
       </div>
+    </div>
+
+    <div class="mt-6 rounded-2xl bg-white p-5 shadow-soft">
+      <p class="mb-3 text-sm font-extrabold text-slate-900">Doanh thu theo tháng</p>
+      <canvas id="revenueChart" height="90"></canvas>
     </div>
 
     <!-- Tabs -->
@@ -283,7 +289,33 @@
       $('#statPending').textContent = pending;
       $('#statConfirmed').textContent = confirmed;
       $('#statRevenue').textContent = UI.fmtVND(revenue);
+      drawRevenueChart();
     }
+
+    let revenueChart = null;
+    function drawRevenueChart() {
+      const canvas = $('#revenueChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      const now = new Date();
+      const labels = [], values = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        labels.push(`${d.getMonth() + 1}/${d.getFullYear()}`);
+        const value = hostBookings
+          .filter(b => ['confirmed', 'completed'].includes(b.status) &&
+            new Date(b.checkInDate).getMonth() === d.getMonth() &&
+            new Date(b.checkInDate).getFullYear() === d.getFullYear())
+          .reduce((s, b) => s + (b.totalPrice || 0), 0);
+        values.push(value);
+      }
+      if (revenueChart) revenueChart.destroy();
+      revenueChart = new Chart(canvas, {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Doanh thu (VNĐ)', data: values, backgroundColor: '#0D9488', borderRadius: 8 }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, suggestedMax: 1000000, ticks: { stepSize: 250000, callback: (v) => Number(v) >= 1000000 ? (Number(v) / 1000000) + 'M' : Number(v) >= 1000 ? (Number(v) / 1000) + 'K' : String(v) } } } },
+      });
+    }
+    window.addEventListener('load', drawRevenueChart);
 
     // ═══════════ Modal thêm / sửa phòng ═══════════
     function openRoomModal(room = null) {

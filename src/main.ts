@@ -33,6 +33,9 @@ async function bootstrap() {
   // Bài 02: Interceptor toàn cục - Chuẩn hóa response trả về
   app.useGlobalInterceptors(new TransformInterceptor());
 
+  // Đóng kết nối DB gọn gàng khi nhận SIGTERM
+  app.enableShutdownHooks();
+
   // Cấu hình Swagger OpenAPI Documentation
   const config = new DocumentBuilder()
     .setTitle('Homestay & Hotel Booking API')

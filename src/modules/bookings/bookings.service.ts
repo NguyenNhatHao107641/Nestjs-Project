@@ -15,6 +15,7 @@ import {
 import { Room, RoomDocument, RoomStatus } from '../../entities/room.entity.js';
 import { UserRole } from '../../entities/user.entity.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
+import { Voucher, VoucherDocument } from '../../entities/voucher.entity.js';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto.js';
 import { calculateNights } from '../../utils/helpers.js';
 
@@ -30,6 +31,8 @@ export class BookingsService {
     private readonly bookingModel: Model<BookingDocument>,
     @InjectModel(Room.name)
     private readonly roomModel: Model<RoomDocument>,
+    @InjectModel(Voucher.name)
+    private readonly voucherModel: Model<VoucherDocument>,
   ) {}
 
   async create(
@@ -79,7 +82,37 @@ export class BookingsService {
     }
 
     const nights = calculateNights(checkIn, checkOut);
-    const totalPrice = nights * room.pricePerNight;
+    // Giá theo đêm: +10% cho thứ Sáu/Tết, -5% nếu ở từ 3 đêm.
+    let basePrice = 0;
+    for (const day = new Date(checkIn); day < checkOut; day.setDate(day.getDate() + 1)) {
+      const weekday = day.getDay();
+      const rate = weekday === 5 || weekday === 6
+        ? room.pricePerNight * 1.1
+        : room.pricePerNight;
+      basePrice += rate;
+    }
+    if (nights >= 3) basePrice *= 0.95;
+    basePrice = Math.round(basePrice / 1000) * 1000;
+
+    let discountAmount = 0;
+    let voucherCode = '';
+    if (createBookingDto.voucherCode) {
+      const voucher = await this.voucherModel
+        .findOne({
+          code: createBookingDto.voucherCode.toUpperCase(),
+          active: true,
+          $or: [{ expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
+        })
+        .exec();
+      if (!voucher) {
+        throw new BadRequestException('Mã giảm giá không hợp lệ hoặc đã hết hạn');
+      }
+      discountAmount = Math.round(
+        Math.min(basePrice * (voucher.discountPercent / 100), voucher.maxDiscount || Infinity) / 1000,
+      ) * 1000;
+      voucherCode = voucher.code;
+    }
+    const totalPrice = Math.max(0, basePrice - discountAmount);
 
     const newBooking = new this.bookingModel({
       customerId: new Types.ObjectId(customerId),
@@ -88,6 +121,9 @@ export class BookingsService {
       checkOutDate: checkOut,
       totalGuests: createBookingDto.totalGuests,
       numberOfNights: nights,
+      basePrice,
+      discountAmount,
+      voucherCode,
       totalPrice,
       note: createBookingDto.note || '',
       status: BookingStatus.PENDING,
@@ -133,6 +169,39 @@ export class BookingsService {
    * Tu dong hoan thanh cac don da het han checkout (confirmed -> completed).
    * Dung cho cron job. Tra ve so don da cap nhat.
    */
+  /** Hủy các đơn pending quá hạn nhận phòng để trả lại lịch trống cho khách khác. */
+  async createVoucher(dto: import('./dto/create-voucher.dto.js').CreateVoucherDto) {
+    const created = new this.voucherModel({
+      code: dto.code.trim().toUpperCase(),
+      discountPercent: dto.discountPercent,
+      maxDiscount: dto.maxDiscount || 0,
+      active: dto.active !== false,
+      expiresAt: dto.expiresAt ? new Date(dto.expiresAt) : undefined,
+    });
+    return created.save();
+  }
+
+  async listVouchers() {
+    return this.voucherModel.find().sort({ createdAt: -1 }).exec();
+  }
+
+  async expireStalePending(): Promise<number> {
+    const result = await this.bookingModel.updateMany(
+      {
+        status: BookingStatus.PENDING,
+        checkInDate: { $lt: new Date() },
+      },
+      {
+        $set: {
+          status: BookingStatus.CANCELLED,
+          paymentStatus: PaymentStatus.REFUNDED,
+          updatedAt: new Date(),
+        },
+      },
+    );
+    return result.modifiedCount || 0;
+  }
+
   async autoCompleteExpired(): Promise<number> {
     const now = new Date();
     const result = await this.bookingModel
@@ -180,6 +249,25 @@ export class BookingsService {
       throw new NotFoundException(`Không tìm thấy đơn đặt phòng với ID: ${id}`);
     }
     return booking;
+  }
+
+  async findByIdForUser(
+    id: Types.ObjectId | string,
+    userId: string,
+    userRole: string,
+  ): Promise<BookingDocument> {
+    const booking = await this.findById(id);
+    if (userRole === UserRole.ADMIN) return booking;
+
+    const customerId = booking.customerId as { _id?: unknown } | undefined;
+    const customer = (customerId?._id ?? customerId)?.toString();
+    if (customer === userId) return booking;
+
+    const room = booking.roomId as { hostId?: unknown } | undefined;
+    const host = (room?.hostId as { _id?: unknown } | undefined)?._id ?? room?.hostId;
+    if (userRole === UserRole.HOST && host?.toString() === userId) return booking;
+
+    throw new ForbiddenException('Bạn không có quyền xem đơn đặt phòng này');
   }
 
   async updateStatus(

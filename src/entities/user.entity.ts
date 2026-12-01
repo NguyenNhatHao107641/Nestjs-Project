@@ -38,6 +38,10 @@ export class User {
   @Prop({ default: '' })
   avatar?: string;
 
+  /** Lịch sử trò chuyện với trợ lý AI (đồng bộ multi-device). */
+  @Prop({ type: [Object], default: [] })
+  chatHistory?: Array<{ role: string; content: string; createdAt?: Date }>;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

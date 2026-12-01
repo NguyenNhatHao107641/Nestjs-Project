@@ -39,6 +39,11 @@ export class CreateBookingDto {
   @Min(1, { message: 'Số lượng khách tối thiểu là 1' })
   totalGuests!: number;
 
+  @ApiPropertyOptional({ example: 'GIAM10', description: 'Mã giảm giá (nếu có)' })
+  @IsOptional()
+  @IsString()
+  voucherCode?: string;
+
   @ApiPropertyOptional({
     example: 'Chúng tôi sẽ đến vào khoảng 15h, cần phòng tầng cao',
     description: 'Ghi chú thêm',

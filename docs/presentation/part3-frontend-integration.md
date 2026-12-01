@@ -36,7 +36,7 @@ test/*                  # unit + e2e
 - Multi-page HTML tĩnh, **không build step**. Tailwind CDN + JS thuần.
 - `app.useStaticAssets(join(process.cwd(), 'public'), { index: 'index.html' })`.
 - `express.static` chạy trước router: có file → trả file; không có → API. Vì vậy endpoint hệ thống là `GET /api`.
-- Thương hiệu **HD Home**: "HD" chữ đen, "Home" chữ xanh teal; dùng ở header, footer, title.
+- Thương hiệu **HD Home**: "HD" chữ đen, "Home" chữ xanh teal; dùng ở header, footer, title. Footer `index.html` có lưới **64 liên kết tỉnh/thành** (cuộn được), kể cả tên cũ như Quảng Nam, Bình Thuận.
 - Icon là SVG nét mỏng 1.75, **không dùng emoji** làm icon giao diện.
 
 ## 4. Assets dùng chung
@@ -44,6 +44,7 @@ test/*                  # unit + e2e
 - **`api.js`**: gắn Bearer, bắt 401 → `/auth/refresh` → retry 1 lần → vẫn 401 thì clear session.
 - **`auth.js`**: token trong `localStorage` (`access_token`, `refresh_token`, `current_user`, `hdhome_dark`, `hdhome_chat_history`); `requireAuth()` giữ `next=`; `requireRole()` redirect `index.html?denied=1`.
 - **`ui.js`**: header động (kèm nút dark mode), toast, badge, `roomCard` (có tên chủ nhà thật + số đánh giá), favorites engine. Link "Khám phá" trỏ `index.html#rooms`.
+- **`provinces.js`**: danh sách 64 tỉnh/thành (đồng bộ từ `src/scripts/data/provinces.ts`) dùng cho datalist ô tìm kiếm và footer. `room.html` hiển thị tỉnh hiện tại (nếu khác tên cũ), link Google Maps theo tọa độ và avatar khách trong từng đánh giá.
 - **`theme.css`**: CSS biến theo DESIGN.md, focus ring, hover thẻ, thanh lọc gọn trên mobile, đệm cho CTA cố định.
 - **`motion.js`**: timeline hero → tiêu đề → form; thẻ phòng hiện ngay khi render (không dùng ScrollTrigger ẩn nội dung); parallax nhẹ cho ảnh hero; tôn trọng `prefers-reduced-motion`.
 
@@ -74,10 +75,10 @@ HTML → Auth.loadUser() → api.js GET /users/me (Bearer)
 
 ## 8. Trang chủ & phân trang
 
-- Hero: một CTA, bằng chứng thật lấy từ API (`24 homestay · 48 đánh giá 4.8★`), ngày mặc định luôn là **mai → ngày kia**.
+- Hero: một CTA, bằng chứng thật lấy từ API (`344 homestay · 1.328 đánh giá`), ngày mặc định luôn là **mai → ngày kia**. Ô "Địa điểm" có datalist gợi ý 64 tỉnh/thành, gõ không dấu vẫn ra (`quang nam`).
 - Nút **Khám phá** trỏ `index.html#rooms` → cuộn tới danh sách; có `scroll-margin-top` để header dính không che.
 - Footer mục **Khám phá**: các link `index.html?city=...#rooms` → về trang chủ, đọc tham số `city` để lọc rồi cuộn tới danh sách (ví dụ Phú Quốc → 3 phòng).
-- `GET /rooms?page=1&limit=12` → 2 trang cho 24 phòng; nút `‹ 1 2 ›`, active đúng trang.
+- `GET /rooms?page=1&limit=12` → 29 trang cho 344 phòng; nút chuyển trang, active đúng trang.
 - Đổi filter/suggestion/category → reset `page = 1`; giữ phân trang khi chỉ chuyển trang.
 - CTA cố định dưới cùng trên mobile: "Tìm & đặt thử miễn phí".
 
@@ -107,7 +108,7 @@ HTML → Auth.loadUser() → api.js GET /users/me (Bearer)
 1. **Khách:** trang chủ → bấm "Khám phá" → lọc Đà Lạt/giá → phân trang → chi tiết phòng + lịch trống.
 2. **Đăng nhập:** `auth.html` → chọn customer/host; thử `?next=...` quay lại đúng trang.
 3. **Customer:** đặt nhanh → `my-bookings.html` → ♥ → `favorites.html`.
-4. **Host:** `host.html` → CRUD phòng (ảnh thật, 24 phòng) → quản lý đơn.
+4. **Host:** `host.html` → CRUD phòng (ảnh thật, 344 phòng) → quản lý đơn.
 5. **Admin:** `admin.html` → users, toàn bộ đơn, đổi trạng thái.
 6. **Chat:** bấm nút chat → chip gợi ý → AI tư vấn phòng thật.
 7. **GraphQL/Swagger/Rate limit** như checklist trong README.

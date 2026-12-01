@@ -16,4 +16,5 @@ export default () => ({
       process.env.REFRESH_TOKEN_SECRET || 'default_refresh_token_secret_nest_2026',
     expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || '7d',
   },
+  googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '',
 });

@@ -12,6 +12,18 @@ export class TasksService {
 
   constructor(private readonly bookingsService: BookingsService) {}
 
+  @Cron(CronExpression.EVERY_HOUR, { name: 'expire-stale-pending' })
+  async expireStaleBookings() {
+    try {
+      const count = await this.bookingsService.expireStalePending();
+      if (count > 0) {
+        this.logger.log(`Đã hủy ${count} đơn pending quá hạn nhận phòng.`);
+      }
+    } catch (err) {
+      this.logger.error('Lỗi khi hủy đơn pending quá hạn', err as Error);
+    }
+  }
+
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT, { name: 'auto-complete-bookings' })
   async autoCompleteExpiredBookings() {
     try {

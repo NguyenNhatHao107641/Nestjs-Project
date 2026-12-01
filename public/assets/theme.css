@@ -136,3 +136,15 @@ select:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* Dark mode toàn trang (bổ sung cho các lớp Tailwind dùng cứng màu sáng) */
+html.dark body { background:#0B1220; color:#E2E8F0; }
+html.dark .bg-white { background-color:#0F172A !important; }
+html.dark .bg-slate-50 { background-color:#0B1220 !important; }
+html.dark .bg-slate-100 { background-color:#1E293B !important; }
+html.dark .text-slate-900 { color:#F8FAFC !important; }
+html.dark .text-slate-800 { color:#E2E8F0 !important; }
+html.dark .text-slate-700 { color:#CBD5E1 !important; }
+html.dark .text-slate-600 { color:#CBD5E1 !important; }
+html.dark .text-slate-500 { color:#94A3B8 !important; }
+html.dark .border-slate-200, html.dark .border-slate-100 { border-color:#334155 !important; }

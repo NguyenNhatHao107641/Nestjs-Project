@@ -18,6 +18,7 @@ import { Throttle } from '@nestjs/throttler';
 import { BookingsService } from './bookings.service.js';
 import { CreateBookingDto } from './dto/create-booking.dto.js';
 import { UpdateBookingStatusDto } from './dto/update-booking-status.dto.js';
+import { CreateVoucherDto } from './dto/create-voucher.dto.js';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../../common/guards/roles.guard.js';
 import { Roles } from '../../common/decorators/roles.decorator.js';
@@ -69,10 +70,32 @@ export class BookingsController {
     return this.bookingsService.findHostBookings(hostId);
   }
 
+  @Get('vouchers')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Danh sách mã giảm giá (Admin)' })
+  listVouchers() {
+    return this.bookingsService.listVouchers();
+  }
+
+  @Post('vouchers')
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Tạo mã giảm giá (Admin)' })
+  createVoucher(@Body() dto: CreateVoucherDto) {
+    return this.bookingsService.createVoucher(dto);
+  }
+
   @Get(':id')
-  @ApiOperation({ summary: 'Xem chi tiết đơn đặt phòng' })
-  findOne(@Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
-    return this.bookingsService.findById(id);
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Xem chi tiết đơn đặt phòng (chủ đơn / chủ nhà / admin)' })
+  findOne(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser('sub') userId: string,
+    @CurrentUser('role') userRole: string,
+  ) {
+    return this.bookingsService.findByIdForUser(id, userId, userRole);
   }
 
   @Patch(':id/status')

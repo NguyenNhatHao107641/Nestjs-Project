@@ -11,6 +11,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
   <script>
     tailwind.config = { darkMode: "class",
       theme: {
@@ -95,8 +97,9 @@
               </svg>
               <span class="min-w-0 flex-1">
                 <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Địa điểm</span>
-                <input id="searchLocation" type="text" placeholder="Bạn muốn đi đâu?"
+                <input id="searchLocation" type="text" list="provinceOptions" placeholder="Tỉnh/thành hoặc địa danh"
                   class="w-full bg-transparent text-sm font-semibold text-slate-800 outline-none placeholder:text-slate-400" />
+                <datalist id="provinceOptions"></datalist>
               </span>
             </label>
 
@@ -198,6 +201,54 @@
       <button type="button" class="category shrink-0 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand-teal hover:text-brand-teal" data-room-type="deluxe">Deluxe</button>
       <button type="button" class="category shrink-0 rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 transition-all duration-200 hover:-translate-y-0.5 hover:ring-brand-teal hover:text-brand-teal" data-room-type="standard">Phòng tiêu chuẩn</button>
     </div>
+    <div class="mt-3 flex flex-wrap gap-2">
+      <span class="self-center text-xs font-bold text-slate-400">Gợi ý nhanh:</span>
+      <button type="button" class="quick-filter rounded-full bg-brand-teal-soft px-4 py-2 text-xs font-bold text-brand-teal-deep transition-all duration-200 hover:bg-brand-teal hover:text-white" data-max-price="1000000">Dưới 1 triệu</button>
+      <button type="button" class="quick-filter rounded-full bg-brand-teal-soft px-4 py-2 text-xs font-bold text-brand-teal-deep transition-all duration-200 hover:bg-brand-teal hover:text-white" data-amenities="hồ bơi">Có hồ bơi</button>
+      <button type="button" class="quick-filter rounded-full bg-brand-teal-soft px-4 py-2 text-xs font-bold text-brand-teal-deep transition-all duration-200 hover:bg-brand-teal hover:text-white" data-amenities="ban công">Ban công</button>
+      <button type="button" class="quick-filter rounded-full bg-brand-teal-soft px-4 py-2 text-xs font-bold text-brand-teal-deep transition-all duration-200 hover:bg-brand-teal hover:text-white" data-city="Đà Lạt">Đà Lạt</button>
+      <button type="button" class="quick-filter rounded-full bg-brand-teal-soft px-4 py-2 text-xs font-bold text-brand-teal-deep transition-all duration-200 hover:bg-brand-teal hover:text-white" data-clear="1">Xóa lọc</button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════ ĐÃ XEM GẦN ĐÂY ══════════════════════ -->
+  <section id="recentSection" class="mx-auto hidden max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+    <h2 class="mb-4 text-lg font-extrabold text-slate-900">Bạn đã xem gần đây</h2>
+    <div id="recentGrid" class="grid grid-cols-2 gap-4 sm:grid-cols-4"></div>
+  </section>
+
+  <!-- ══════════════════════ BẢN ĐỒ HOMESTAY ══════════════════════ -->
+  <section class="mx-auto max-w-7xl px-4 pt-8 sm:px-6 lg:px-8">
+    <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-soft">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-6 py-5">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900 sm:text-xl">Khám phá homestay trên bản đồ</h2>
+          <p class="mt-1 text-sm text-slate-500">344 điểm lưu trú tại 64 tỉnh thành — bấm vào điểm để xem phòng.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="mapLayer" class="text-xs font-bold text-slate-500">Nền bản đồ</label>
+          <select id="mapLayer" class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 outline-none focus:border-brand-teal">
+            <option value="esri">Đường phố (Esri)</option>
+            <option value="esriTopo">Địa hình (Esri)</option>
+            <option value="google">Google Maps (cần API key)</option>
+            <option value="osm">OpenStreetMap</option>
+          </select>
+          <button id="mapToggle" type="button" class="rounded-xl bg-brand-teal-soft px-4 py-2 text-sm font-bold text-brand-teal-deep transition-all duration-200 hover:bg-brand-teal hover:text-white">Hiện bản đồ</button>
+        </div>
+      </div>
+      <div id="mapWrap" class="hidden">
+        <div id="hdMap" class="h-[420px] w-full"></div>
+        <div id="hdGoogleMap" class="hidden h-[420px] w-full"></div>
+        <div id="mapInfo" class="hidden items-center gap-4 border-t border-slate-100 p-4">
+          <img id="mapInfoImg" src="" alt="" class="h-16 w-20 rounded-xl object-cover" />
+          <div class="min-w-0 flex-1">
+            <p id="mapInfoName" class="truncate text-sm font-extrabold text-slate-900"></p>
+            <p id="mapInfoMeta" class="mt-1 text-xs text-slate-500"></p>
+          </div>
+          <a id="mapInfoLink" href="#" class="shrink-0 rounded-xl bg-brand-teal-dark px-4 py-2 text-xs font-bold text-white">Xem phòng →</a>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ══════════════════════ GRID DANH SÁCH ══════════════════════ -->
@@ -210,6 +261,22 @@
     </div>
 
     <div id="cardGrid" class="grid grid-cols-1 gap-7 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"></div>
+
+    <div id="compareBar" class="fixed bottom-6 left-1/2 z-[60] hidden -translate-x-1/2 items-center gap-4 rounded-2xl bg-slate-900 px-5 py-3 text-white shadow-lift">
+      <span id="compareCount" class="text-sm font-bold">0 phòng</span>
+      <button id="compareClear" type="button" class="text-xs font-semibold text-slate-300 hover:text-white">Xóa</button>
+      <button id="compareOpen" type="button" class="rounded-xl bg-brand-teal px-4 py-2 text-xs font-bold hover:bg-brand-teal-deep">So sánh ngay</button>
+    </div>
+
+    <div id="compareModal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-900/50 p-4">
+      <div class="max-h-[85vh] w-full max-w-4xl overflow-auto rounded-3xl bg-white p-6 shadow-lift">
+        <div class="mb-5 flex items-center justify-between">
+          <h3 class="text-xl font-extrabold text-slate-900">So sánh homestay</h3>
+          <button id="compareClose" type="button" class="rounded-xl bg-slate-100 px-3 py-1.5 text-sm font-bold text-slate-600">Đóng</button>
+        </div>
+        <div id="compareTable"></div>
+      </div>
+    </div>
 
     <nav id="pagination" class="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Phân trang danh sách phòng"></nav>
 
@@ -239,13 +306,14 @@
           </p>
         </div>
         <div>
-          <h4 class="text-sm font-bold text-slate-900">Khám phá</h4>
-          <ul class="mt-4 space-y-3 text-sm text-slate-500">
+          <h4 class="text-sm font-bold text-slate-900">Khám phá 64 tỉnh thành</h4>
+          <ul id="footerProvinces" class="footer-province-grid mt-4 grid max-h-56 grid-cols-2 gap-x-3 gap-y-2 overflow-y-auto pr-2 text-sm text-slate-500">
             <li><a href="index.html?city=Đà%20Lạt#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Đà Lạt</a></li>
             <li><a href="index.html?city=Nha%20Trang#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Nha Trang</a></li>
             <li><a href="index.html?city=Hà%20Nội#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Hà Nội</a></li>
             <li><a href="index.html?city=Phú%20Quốc#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở Phú Quốc</a></li>
           </ul>
+          <p class="mt-3 text-xs text-slate-400">Tên cũ như Quảng Nam, Bình Thuận… vẫn tìm ra phòng tương ứng.</p>
         </div>
         <div>
           <h4 class="text-sm font-bold text-slate-900">Tài nguyên</h4>
@@ -315,6 +383,12 @@
             </div>
           </div>
 
+          <div class="mt-4">
+            <label for="fVoucher" class="mb-1.5 block text-sm font-bold text-slate-700">Mã giảm giá <span class="font-medium text-slate-400">(tuỳ chọn — thử GIAM10)</span></label>
+            <input id="fVoucher" type="text" placeholder="GIAM10"
+              class="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium uppercase text-slate-800 outline-none transition-all duration-200 focus:border-brand-teal focus:ring-2 focus:ring-brand-teal/20" />
+          </div>
+
           <div>
             <span class="mb-1.5 block text-sm font-bold text-slate-700">Số khách <span id="capacityHint" class="font-medium text-slate-400"></span></span>
             <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-2.5">
@@ -380,12 +454,180 @@
     </div>
   </div>
 
+  <script src="assets/provinces.js"></script>
   <script src="assets/api.js"></script>
   <script src="assets/auth.js"></script>
   <script src="assets/ui.js"></script>
   <script>
     const $ = (s) => document.querySelector(s);
     const $$ = (s) => [...document.querySelectorAll(s)];
+
+    // 64 đầu địa danh: gợi ý ô tìm kiếm + liên kết khám phá ở footer
+    (function initProvinces() {
+      const list = window.HD_PROVINCES || [];
+      const datalist = $('#provinceOptions');
+      const names = [...new Set(list.flatMap((p) => [p.name, p.canonical, p.capital]))];
+      if (datalist) {
+        datalist.innerHTML = names
+          .map((n) => `<option value="${UI.esc(n)}"></option>`)
+          .join('');
+      }
+      const footer = $('#footerProvinces');
+      if (footer) {
+        footer.innerHTML = list
+          .map((p) => `<li><a href="index.html?city=${encodeURIComponent(p.name)}#rooms" class="footer-city transition-colors duration-200 hover:text-brand-teal">Homestay ở ${UI.esc(p.name)}</a></li>`)
+          .join('');
+      }
+    })();
+
+    // ═══════════ Đã xem gần đây (lưu tại trình duyệt) ═══════════
+    (function renderRecent() {
+      let items = [];
+      try { items = JSON.parse(localStorage.getItem('hd_recent') || '[]'); } catch (_) {}
+      if (!items.length) return;
+      $('#recentSection').classList.remove('hidden');
+      $('#recentGrid').innerHTML = items.slice(0, 4).map((r) => `
+        <a href="room.html?id=${encodeURIComponent(r._id)}" class="group overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+          <img src="${UI.esc(r.image || '')}" alt="${UI.esc(r.name)}" class="h-28 w-full object-cover" loading="lazy" />
+          <div class="p-3">
+            <p class="truncate text-xs font-bold text-slate-900 group-hover:text-brand-teal">${UI.esc(r.name)}</p>
+            <p class="mt-1 text-[11px] text-slate-500">${UI.esc(r.city)} · ${UI.fmtVND(r.price)}/đêm</p>
+          </div>
+        </a>`).join('');
+    })();
+
+    // ═══════════ Bản đồ Leaflet / Google Maps (dữ liệu từ /rooms/map) ═══════════
+    (function initMap() {
+      const btn = $('#mapToggle');
+      const wrap = $('#mapWrap');
+      if (!btn || !wrap) return;
+      let map = null;
+      let googleMap = null;
+      let loaded = false;
+      let tileLayer = null;
+      let mapItems = [];
+      const LAYERS = {
+        esri: {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+          attribution: 'Tiles &copy; Esri', maxZoom: 19,
+        },
+        esriTopo: {
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+          attribution: 'Tiles &copy; Esri', maxZoom: 19,
+        },
+        osm: {
+          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          attribution: '&copy; OpenStreetMap contributors', maxZoom: 19,
+        },
+      };
+
+      function showMapInfo(r) {
+        $('#mapInfoImg').src = r.image || '';
+        $('#mapInfoName').textContent = r.name;
+        $('#mapInfoMeta').textContent = `${r.city} · ${UI.fmtVND(r.price)}/đêm · ★${Number(r.rating || 0).toFixed(1)} (${r.reviews || 0})`;
+        $('#mapInfoLink').href = 'room.html?id=' + encodeURIComponent(r.id);
+      }
+
+      function loadGoogleMaps(key) {
+        if (window.google && window.google.maps) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          window.__hdGoogleReady = resolve;
+          const s = document.createElement('script');
+          s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&v=weekly&callback=__hdGoogleReady`;
+          s.async = true;
+          s.onerror = () => reject(new Error('Không tải được Google Maps API'));
+          document.head.appendChild(s);
+          setTimeout(() => reject(new Error('Google Maps API tải quá chậm')), 15000);
+        });
+      }
+
+      async function applyLayer(key) {
+        if (!map) return;
+        if (key === 'google') {
+          let keyValue = '';
+          try {
+            const cfg = await API.get('/api/public-config', { auth: false });
+            keyValue = (cfg && cfg.data && cfg.data.googleMapsApiKey) || '';
+          } catch (_) {}
+          if (!keyValue) {
+            UI.showToast('Chưa có GOOGLE_MAPS_API_KEY trong file .env — dùng nền Esri thay thế.', 'error');
+            $('#mapLayer').value = 'esri';
+            key = 'esri';
+          } else {
+            try { await loadGoogleMaps(keyValue); }
+            catch (err) {
+              UI.showToast(String(err.message || err), 'error');
+              $('#mapLayer').value = 'esri';
+              key = 'esri';
+            }
+          }
+          if (key === 'google') {
+            $('#hdMap').classList.add('hidden');
+            $('#hdGoogleMap').classList.remove('hidden');
+            if (!googleMap) {
+              googleMap = new google.maps.Map($('#hdGoogleMap'), {
+                center: { lat: 16.1, lng: 107.2 }, zoom: 6,
+                mapTypeControl: true, streetViewControl: false,
+              });
+              const bounds = new google.maps.LatLngBounds();
+              mapItems.forEach((r) => {
+                const marker = new google.maps.Marker({
+                  position: { lat: r.lat, lng: r.lng }, map: googleMap, title: r.name,
+                });
+                marker.addListener('click', () => showMapInfo(r));
+                bounds.extend({ lat: r.lat, lng: r.lng });
+              });
+              if (mapItems.length) googleMap.fitBounds(bounds);
+            } else {
+              google.maps.event.trigger(googleMap, 'resize');
+            }
+            return;
+          }
+        }
+        $('#hdGoogleMap').classList.add('hidden');
+        $('#hdMap').classList.remove('hidden');
+        map.invalidateSize();
+        const cfg = LAYERS[key] || LAYERS.esri;
+        if (tileLayer) map.removeLayer(tileLayer);
+        tileLayer = L.tileLayer(cfg.url, { attribution: cfg.attribution, maxZoom: cfg.maxZoom }).addTo(map);
+        if (tileLayer.bringToBack) tileLayer.bringToBack();
+      }
+
+      btn.addEventListener('click', async () => {
+        const show = wrap.classList.contains('hidden');
+        wrap.classList.toggle('hidden', !show);
+        btn.textContent = show ? 'Ẩn bản đồ' : 'Hiện bản đồ';
+        if (!show || loaded) return;
+        loaded = true;
+        if (typeof L === 'undefined') {
+          $('#mapInfo').classList.remove('hidden');
+          $('#mapInfo').classList.add('flex');
+          $('#mapInfoName').textContent = 'Chưa tải được thư viện bản đồ';
+          return;
+        }
+        map = L.map('hdMap').setView([16.5, 107.5], 6);
+        map.setMaxBounds([[6, 98], [25, 112]]);
+        $('#mapLayer')?.addEventListener('change', (e) => applyLayer(e.target.value));
+        applyLayer($('#mapLayer')?.value || 'esri');
+        try {
+          const res = await API.get('/rooms/map');
+          mapItems = res.data || [];
+          mapItems.forEach((r) => {
+            const marker = L.marker([r.lat, r.lng])
+              .addTo(map)
+              .bindPopup(`<b>${UI.esc(r.name)}</b><br>${UI.esc(r.city)} · ${UI.fmtVND(r.price)}/đêm`);
+            marker.on('click', () => showMapInfo(r));
+          });
+          if (mapItems.length) map.fitBounds(mapItems.map((r) => [r.lat, r.lng]), { padding: [30, 30] });
+          $('#mapInfo').classList.remove('hidden');
+          $('#mapInfo').classList.add('flex');
+          $('#mapInfoName').textContent = `${mapItems.length} homestay trên bản đồ`;
+          $('#mapInfoMeta').textContent = 'Bấm vào một điểm để xem chi tiết phòng.';
+        } catch (err) {
+          $('#mapInfoName').textContent = 'Không tải được dữ liệu bản đồ';
+        }
+      });
+    })();
 
     // Ngày mặc định: luôn ở tương lai (theo giờ địa phương, tránh lệch UTC)
     const localISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -407,7 +649,7 @@
 
     const state = {
       rooms: [],
-      filter: { city: '', roomType: '', guests: '', minPrice: '', maxPrice: '', keyword: '' },
+      filter: { city: '', roomType: '', guests: '', minPrice: '', maxPrice: '', keyword: '', amenities: '' },
       currentRoom: null,
       guests: { min: 1, max: 10, value: 2 },
       bookingInFlight: false,
@@ -442,6 +684,7 @@
       if (state.filter.minPrice) params.set('minPrice', state.filter.minPrice);
       if (state.filter.maxPrice) params.set('maxPrice', state.filter.maxPrice);
       if (state.filter.keyword) params.set('keyword', state.filter.keyword);
+      if (state.filter.amenities) params.set('amenities', state.filter.amenities);
       params.set('page', state.page);
       params.set('limit', state.limit);
 
@@ -457,6 +700,12 @@
         const ratingSum = state.rooms.reduce((n, r) => n + (Number(r.rating) || 0) * (Number(r.totalReviews) || 0), 0);
         const avgRating = reviewCount ? (ratingSum / reviewCount).toFixed(1) : '5.0';
         $('#trustProof').textContent = `${state.total} homestay thật · ${reviewCount} đánh giá ${avgRating}★ · đặt không cần thẻ`;
+        try {
+          const s = await API.get('/rooms/stats', { auth: false });
+          if (s?.data?.rooms) {
+            $('#trustProof').textContent = `${s.data.rooms} homestay thật · ${Number(s.data.reviews).toLocaleString('vi-VN')} đánh giá ${Number(s.data.avgRating).toFixed(1)}★ · đặt không cần thẻ`;
+          }
+        } catch (_) {}
         renderRooms();
         renderPagination();
         if (state.rooms.length === 0) {
@@ -516,6 +765,48 @@
       $('#gridState').classList.remove('hidden');
     }
 
+    // ═══════════ So sánh phòng (tối đa 3) ═══════════
+    const compareIds = new Set();
+    function updateCompareBar() {
+      const bar = $('#compareBar');
+      bar.classList.toggle('hidden', compareIds.size === 0);
+      bar.classList.toggle('flex', compareIds.size > 0);
+      $('#compareCount').textContent = compareIds.size + ' phòng';
+    }
+    function renderCompareTable() {
+      const picked = state.rooms.filter(r => compareIds.has(r._id));
+      const rows = [
+        ['Giá / đêm', r => UI.fmtVND(r.pricePerNight)],
+        ['Điểm đánh giá', r => `★ ${Number(r.rating || 0).toFixed(1)} (${r.totalReviews || 0})`],
+        ['Sức chứa', r => r.capacity + ' khách'],
+        ['Loại phòng', r => UI.ROOM_TYPE_LABEL[r.roomType] || r.roomType],
+        ['Địa điểm', r => r.address?.city || 'Việt Nam'],
+        ['Tiện ích', r => (r.amenities || []).slice(0, 5).join(', ') || '—'],
+      ];
+      $('#compareTable').innerHTML = `
+        <table class="w-full border-collapse text-sm">
+          <thead><tr class="border-b border-slate-200">
+            <th class="p-3 text-left font-bold text-slate-500">Tiêu chí</th>
+            ${picked.map(r => `<th class="p-3 text-left font-extrabold text-slate-900">${UI.esc(r.name)}</th>`).join('')}
+          </tr></thead>
+          <tbody>${rows.map(([label, fn]) => `
+            <tr class="border-b border-slate-100">
+              <td class="p-3 font-semibold text-slate-500">${label}</td>
+              ${picked.map(r => `<td class="p-3 text-slate-700">${UI.esc(fn(r))}</td>`).join('')}
+            </tr>`).join('')}
+          </tbody>
+        </table>`;
+    }
+    $('#compareClear').addEventListener('click', () => { compareIds.clear(); $$('.compare-btn').forEach(b => b.textContent = 'So sánh'); updateCompareBar(); });
+    $('#compareOpen').addEventListener('click', () => {
+      if (compareIds.size < 2) { UI.showToast('Chọn ít nhất 2 phòng để so sánh'); return; }
+      renderCompareTable();
+      $('#compareModal').classList.remove('hidden'); $('#compareModal').classList.add('flex');
+    });
+    $('#compareClose').addEventListener('click', () => {
+      $('#compareModal').classList.add('hidden'); $('#compareModal').classList.remove('flex');
+    });
+
     // ═══════════ Render thẻ phòng ═══════════
     function renderRooms() {
       $('#cardGrid').innerHTML = state.rooms.map((room, i) => UI.roomCard(room, i, {
@@ -523,6 +814,9 @@
           <button type="button" data-quick="${i}" class="quick-book absolute bottom-3 left-3 flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-soft backdrop-blur transition-all duration-200 hover:bg-brand-teal-deep hover:text-white">
             <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
             Đặt nhanh
+          </button>
+          <button type="button" data-compare="${room._id}" class="compare-btn absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/95 px-3 py-1.5 text-[11px] font-bold text-slate-700 shadow-soft backdrop-blur transition-all duration-200 hover:bg-brand-teal-deep hover:text-white">
+            So sánh
           </button>
           ${UI.favBtnHTML(room._id, 'absolute bottom-3 right-3')}`,
       })).join('');
@@ -535,6 +829,17 @@
       $$('.quick-book').forEach(btn => btn.addEventListener('click', (e) => {
         e.stopPropagation();
         openModal(state.rooms[+btn.dataset.quick]);
+      }));
+      // So sánh
+      $$('.compare-btn').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.compare;
+        if (compareIds.has(id)) { compareIds.delete(id); btn.textContent = 'So sánh'; }
+        else {
+          if (compareIds.size >= 3) { UI.showToast('Tối đa 3 phòng mỗi lần so sánh'); return; }
+          compareIds.add(id); btn.textContent = '✓ Đã chọn';
+        }
+        updateCompareBar();
       }));
       // Lưu yêu thích (server-backed qua ui.js)
       UI.bindFavButtons($('#cardGrid'));
@@ -573,6 +878,21 @@
       btn.classList.add('bg-brand-teal-dark', 'text-white', 'shadow-soft');
       btn.classList.remove('bg-white', 'text-slate-600', 'ring-1', 'ring-slate-200');
       state.filter.roomType = btn.dataset.roomType;
+      state.page = 1;
+      loadRooms();
+    }));
+
+    $$('.quick-filter').forEach(btn => btn.addEventListener('click', () => {
+      if (btn.dataset.clear) {
+        state.filter = { city: '', roomType: '', guests: '', minPrice: '', maxPrice: '', keyword: '', amenities: '' };
+        $('#searchLocation').value = '';
+        $('#fMaxPrice').value = '';
+        $('#fMinPrice').value = '';
+      } else {
+        if (btn.dataset.maxPrice) state.filter.maxPrice = btn.dataset.maxPrice;
+        if (btn.dataset.amenities) state.filter.amenities = btn.dataset.amenities;
+        if (btn.dataset.city) state.filter.city = btn.dataset.city;
+      }
       state.page = 1;
       loadRooms();
     }));
@@ -702,6 +1022,7 @@
           checkInDate: $('#fCheckIn').value,
           checkOutDate: $('#fCheckOut').value,
           totalGuests: state.guests.value,
+          voucherCode: $('#fVoucher')?.value?.trim() || undefined,
         });
         const b = res.data;
         $('#bookingForm').classList.add('hidden');

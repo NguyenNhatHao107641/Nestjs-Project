@@ -7,7 +7,11 @@ import {
   IsString,
   MinLength,
 } from 'class-validator';
-import { UserRole } from '../../../entities/user.entity.js';
+/** Chỉ cho phép khách đăng ký tài khoản customer/host — admin do hệ thống tạo. */
+export enum RegisterRole {
+  CUSTOMER = 'customer',
+  HOST = 'host',
+}
 
 export class RegisterDto {
   @ApiProperty({ example: 'khachhang@gmail.com', description: 'Email đăng ký' })
@@ -31,11 +35,11 @@ export class RegisterDto {
   phoneNumber?: string;
 
   @ApiPropertyOptional({
-    enum: UserRole,
-    default: UserRole.CUSTOMER,
+    enum: RegisterRole,
+    default: RegisterRole.CUSTOMER,
     description: 'Vai trò: customer hoặc host (đăng ký làm chủ homestay)',
   })
   @IsOptional()
-  @IsEnum(UserRole)
-  role?: UserRole;
+  @IsEnum(RegisterRole)
+  role?: RegisterRole;
 }

@@ -28,6 +28,22 @@ export class Address {
   @Prop({ required: true, default: 'Hà Nội' })
   city!: string;
 
+  /** Tên tỉnh/thành đầy đủ (có thể là tên cũ trước sáp nhập 2025). */
+  @Prop({ default: '' })
+  province!: string;
+
+  /** Tên tỉnh/thành sau sáp nhập 2025 (dùng để gom nhóm, vẫn giữ tên cũ để tìm kiếm). */
+  @Prop({ default: '' })
+  canonicalProvince!: string;
+
+  /** Tên cũ, tên mới, tên không dấu — dùng để tìm kiếm như nhau. */
+  @Prop({ type: [String], default: [] })
+  aliases!: string[];
+
+  /** Tọa độ thực của địa danh (WGS84) để hiển thị bản đồ/link chỉ đường. */
+  @Prop({ type: { lat: Number, lng: Number }, default: undefined })
+  coordinates?: { lat: number; lng: number };
+
   @Prop({ default: 'Việt Nam' })
   country!: string;
 }
@@ -78,6 +94,13 @@ export class Room {
     default: RoomStatus.AVAILABLE,
   })
   status!: RoomStatus;
+
+  @Prop({
+    type: String,
+    enum: ['approved', 'pending', 'rejected'],
+    default: 'approved',
+  })
+  approvalStatus!: 'approved' | 'pending' | 'rejected';
 
   @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   hostId!: Types.ObjectId;

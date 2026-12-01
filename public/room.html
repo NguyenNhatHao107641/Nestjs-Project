@@ -185,6 +185,13 @@
             <div id="availBox" class="mt-4 hidden rounded-xl bg-slate-50 px-4 py-3">
               <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Ngày đã có khách đặt</p>
               <div id="availList" class="mt-2 space-y-1.5 text-sm font-semibold text-slate-600"></div>
+              <div class="mt-4 flex items-center justify-between">
+                <button id="calPrev" type="button" class="rounded-lg px-2 py-1 text-sm font-bold text-brand-teal">‹ Tháng trước</button>
+                <span id="calTitle" class="text-xs font-extrabold text-slate-700"></span>
+                <button id="calNext" type="button" class="rounded-lg px-2 py-1 text-sm font-bold text-brand-teal">Tháng sau ›</button>
+              </div>
+              <div id="calGrid" class="mt-2 grid grid-cols-7 gap-1 text-center text-[11px]"></div>
+              <p class="mt-2 text-[11px] text-slate-400">Ngày có màu đỏ đã có khách đặt.</p>
             </div>
 
             <div class="mt-4 grid grid-cols-2 gap-3">
@@ -197,6 +204,11 @@
                 <input id="bookCheckOut" type="date" class="w-full bg-transparent text-sm font-semibold text-slate-800 outline-none" />
               </label>
             </div>
+
+            <label class="mt-3 block rounded-xl border border-slate-200 px-4 py-3 transition-all duration-200 focus-within:border-brand-teal">
+              <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400">Mã giảm giá (thử GIAM10)</span>
+              <input id="bookVoucher" type="text" placeholder="GIAM10" class="mt-1 w-full bg-transparent text-sm font-semibold uppercase text-slate-800 outline-none" />
+            </label>
 
             <label class="mt-3 flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3">
               <span>
@@ -273,13 +285,37 @@
     function showError(msg) { hide('#loading'); show('#errorState'); $('#errorMsg').textContent = msg; }
 
     function renderRoom() {
+      try {
+        const recent = JSON.parse(localStorage.getItem('hd_recent') || '[]')
+          .filter((x) => x && x._id !== room._id);
+        recent.unshift({
+          _id: room._id,
+          name: room.name,
+          city: room.address?.city || room.address?.province || 'Việt Nam',
+          price: room.pricePerNight,
+          image: room.images?.[0] || '',
+          rating: room.rating,
+        });
+        localStorage.setItem('hd_recent', JSON.stringify(recent.slice(0, 8)));
+      } catch (_) {}
       document.title = room.name + ' — HD Home';
       $('#bcCity').textContent = room.address?.city || 'Việt Nam';
       $('#bcName').textContent = room.name;
       $('#roomTitle').textContent = room.name;
       $('#roomRating').textContent = Number(room.rating ?? 0).toFixed(1);
       $('#roomReviewsCount').textContent = `(${room.totalReviews || 0} đánh giá)`;
-      $('#roomCity').insertAdjacentHTML('beforeend', UI.esc((room.address?.street ? room.address.street + ', ' : '') + (room.address?.city || 'Việt Nam')));
+      const addr = room.address || {};
+      $('#roomCity').insertAdjacentHTML('beforeend', UI.esc((addr.street ? addr.street + ', ' : '') + (addr.city || 'Việt Nam')));
+      if (addr.province && addr.province !== addr.city) {
+        $('#roomCity').insertAdjacentHTML('beforeend', ` · ${UI.esc(addr.province)}`);
+      }
+      if (addr.canonicalProvince && addr.canonicalProvince !== addr.province) {
+        $('#roomCity').insertAdjacentHTML('beforeend', ` <span class="text-xs text-slate-400">(nay là ${UI.esc(addr.canonicalProvince)})</span>`);
+      }
+      if (addr.coordinates?.lat && addr.coordinates?.lng) {
+        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${addr.coordinates.lat},${addr.coordinates.lng}`;
+        $('#roomCity').insertAdjacentHTML('beforeend', ` <a href="${UI.esc(mapUrl)}" target="_blank" rel="noopener" class="ml-1 font-bold text-brand-teal hover:underline">Xem bản đồ ↗</a>`);
+      }
       $('#roomType').textContent = UI.ROOM_TYPE_LABEL[room.roomType] || room.roomType;
       $('#statCapacity').textContent = room.capacity + ' khách';
       $('#statBedroom').textContent = (room.bedroomCount || 1) + ' phòng';
@@ -357,15 +393,36 @@
       renderAvailability();
     }
 
+    let calMonth = new Date();
     function renderAvailability() {
-      if (!bookedRanges.length) return;
-      $('#availList').innerHTML = bookedRanges.map(r => `
+      $('#availList').innerHTML = bookedRanges.length
+        ? bookedRanges.map(r => `
         <p class="flex items-center gap-1.5">
           <svg class="h-3.5 w-3.5 shrink-0 text-brand-rose-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
           ${UI.fmtDate(r.checkInDate)} → ${UI.fmtDate(r.checkOutDate)}
-        </p>`).join('');
+        </p>`).join('')
+        : '<p class="text-xs text-slate-400">Phòng còn trống mọi ngày.</p>';
+      renderCalendar();
       $('#availBox').classList.remove('hidden');
     }
+
+    function renderCalendar() {
+      const year = calMonth.getFullYear(), month = calMonth.getMonth();
+      $('#calTitle').textContent = `Tháng ${month + 1}/${year}`;
+      const first = new Date(year, month, 1).getDay();
+      const days = new Date(year, month + 1, 0).getDate();
+      const cells = ['CN','T2','T3','T4','T5','T6','T7'].map(d => `<span class="font-bold text-slate-400">${d}</span>`);
+      for (let i = 0; i < first; i++) cells.push('<span></span>');
+      for (let d = 1; d <= days; d++) {
+        const date = new Date(year, month, d);
+        const busy = bookedRanges.some(r => date >= new Date(r.checkInDate) && date < new Date(r.checkOutDate));
+        const past = date < new Date(new Date().setHours(0, 0, 0, 0));
+        cells.push(`<span class="rounded-lg py-1 ${busy ? 'bg-brand-rose-soft font-extrabold text-brand-rose-dark' : past ? 'text-slate-300' : 'bg-emerald-50 font-bold text-brand-teal-deep'}">${d}</span>`);
+      }
+      $('#calGrid').innerHTML = cells.join('');
+    }
+    $('#calPrev').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() - 1); renderCalendar(); });
+    $('#calNext').addEventListener('click', () => { calMonth.setMonth(calMonth.getMonth() + 1); renderCalendar(); });
 
     /** Khoảng ngày người dùng chọn có trùng lịch đã đặt? */
     function overlapsBooked(ci, co) {
@@ -439,6 +496,7 @@
           checkInDate: $('#bookCheckIn').value,
           checkOutDate: $('#bookCheckOut').value,
           totalGuests: guestState.value,
+          voucherCode: $('#bookVoucher')?.value?.trim() || undefined,
         });
         UI.showToast('Đặt phòng thành công! Đang chuyển tới đơn của bạn…');
         setTimeout(() => location.replace('my-bookings.html'), 900);
@@ -464,6 +522,7 @@
       $('#reviewsList').innerHTML = reviews.map(r => {
         const cust = typeof r.customerId === 'object' ? r.customerId : null;
         const mine = Auth.isLogged() && Auth.user && (cust?._id === Auth.user._id || Auth.isAdmin());
+        const stars = Math.max(0, Math.min(5, Math.round(Number(r.rating) || 0)));
         return `
         <article class="flex gap-4 rounded-2xl bg-white p-5 shadow-soft">
           <span class="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-100 text-sm font-extrabold text-slate-600">
@@ -472,7 +531,7 @@
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <p class="text-sm font-extrabold text-slate-900">${UI.esc(cust?.fullName || 'Khách HD Home')}</p>
-              <span class="flex text-amber-400">${'★'.repeat(r.rating)}<span class="text-slate-200">${'★'.repeat(5 - r.rating)}</span></span>
+              <span class="flex text-amber-400">${'★'.repeat(stars)}<span class="text-slate-200">${'★'.repeat(5 - stars)}</span></span>
               <span class="text-xs text-slate-400">${UI.fmtDate(r.createdAt)}</span>
             </div>
             <p class="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-slate-600">${UI.esc(r.comment)}</p>

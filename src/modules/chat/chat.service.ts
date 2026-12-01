@@ -1,138 +1,229 @@
-import { Injectable, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Room, RoomDocument, RoomStatus } from '../../entities/room.entity.js';
+import { UsersService } from '../users/users.service.js';
 
 interface HistoryItem {
   role: 'user' | 'assistant';
   content: string;
 }
 
+interface CachedReply {
+  reply: string;
+  at: number;
+  rooms: SuggestedRoom[];
+}
+
+export interface SuggestedRoom {
+  id: string;
+  name: string;
+  city: string;
+  price: number;
+  image: string;
+}
+
+function toSuggestions(rooms: any[]): SuggestedRoom[] {
+  return rooms.slice(0, 3).map((r: any) => ({
+    id: String(r._id),
+    name: r.name,
+    city: r.address?.city || r.address?.province || '',
+    price: r.pricePerNight || 0,
+    image: r.images?.[0] || '',
+  }));
+}
+
 @Injectable()
-export class ChatService {
-  constructor(@InjectModel(Room.name) private readonly roomModel: Model<RoomDocument>) {}
+export class ChatService implements OnModuleInit {
+  /** Cache ngắn hạn cho câu hỏi lặp lại — trả lời gần như ngay lập tức. */
+  private readonly cache = new Map<string, CachedReply>();
+  private readonly cacheTtl = 5 * 60 * 1000;
+  private roomsCache: { rooms: any[]; at: number } | null = null;
 
-  async reply(message: string, history: HistoryItem[] = []): Promise<{ reply: string }> {
-    const apiKey = process.env.GEMINI_API_KEY;
+  constructor(
+    @InjectModel(Room.name) private readonly roomModel: Model<RoomDocument>,
+    private readonly usersService: UsersService,
+  ) {}
 
-    // Lấy danh sách phòng khả dụng làm ngữ cảnh cho AI / fallback
+  /** Nạp sẵn 3 câu gợi ý phổ biến để bấm chip là có đáp án ngay. */
+  onModuleInit(): void {
+    const quick = ['Phòng Đà Lạt', 'Dưới 1 triệu', 'Cho 4 khách'];
+    for (const question of quick) {
+      void this.reply(question).catch(() => undefined);
+    }
+  }
+
+  private async getRooms(): Promise<any[]> {
+    if (this.roomsCache && Date.now() - this.roomsCache.at < 30_000) {
+      return this.roomsCache.rooms;
+    }
     const rooms = await this.roomModel
       .find({ status: RoomStatus.AVAILABLE })
       .select('name roomType pricePerNight capacity address amenities rating totalReviews')
-      .limit(20)
+      .limit(60)
       .lean()
       .exec();
+    this.roomsCache = { rooms, at: Date.now() };
+    return rooms;
+  }
 
-    // Chế độ không có API key: trả lời rule-based từ DB để widget vẫn chạy được
-    if (!apiKey) {
-      return { reply: this.localReply(message, rooms) };
+  async reply(
+    message: string,
+    history: HistoryItem[] = [],
+    userId?: string,
+  ): Promise<{ reply: string; rooms: SuggestedRoom[] }> {
+    const text = (message || '').trim();
+    const cacheKey = text.toLowerCase().replace(/\s+/g, ' ');
+
+    const hit = this.cache.get(cacheKey);
+    if (hit && Date.now() - hit.at < this.cacheTtl) {
+      return { reply: hit.reply, rooms: hit.rooms };
     }
 
-    const roomContext = rooms
+    // Chỉ lấy các phòng có liên quan để prompt ngắn hơn → Gemini trả lời nhanh hơn.
+    const rooms = await this.getRooms();
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return { reply: this.localReply(text, rooms), rooms: toSuggestions(rooms) };
+    }
+
+    const picked = this.pickRooms(text, rooms).slice(0, 6);
+    const roomContext = picked
       .map((r: any, i: number) => {
-        const addr = r.address ? `${r.address.city || ''}`.trim() : '';
-        const amenities = (r.amenities || []).slice(0, 6).join(', ');
-        return `${i + 1}. ${r.name} — ${addr} | ${r.roomType} | ${r.pricePerNight?.toLocaleString('vi-VN')}đ/đêm | sức chứa ${r.capacity} khách | tiện ích: ${amenities || '—'} | rating ${r.rating ?? 5}/5 (${r.totalReviews ?? 0} đánh giá)`;
+        const place = r.address?.city || r.address?.province || '';
+        const price = Number(r.pricePerNight || 0).toLocaleString('vi-VN');
+        return `${i + 1}. ${r.name} | ${place} | ${price}đ | ${r.capacity} khách | ★${r.rating ?? 5}`;
       })
       .join('\n');
 
     const systemPrompt =
-      'Bạn là trợ lý AI thân thiện của website HD Home (đặt phòng homestay/khách sạn). ' +
-      'Trả lời bằng tiếng Việt, ngắn gọn, hữu ích. Dùng dữ liệu phòng bên dưới để tư vấn phòng phù hợp với yêu cầu của khách (địa điểm, giá, số khách, tiện ích). ' +
-      'Nếu không có phòng phù hợp hoặc không có thông tin, hãy nói rõ và gợi ý khách lọc/tìm trên trang chủ. Không bịa đặt giá hay thông tin không có. ' +
-      'Khi gợi ý phòng, nêu tên phòng và giá. Không trả lời các chủ đề ngoài phạm vi đặt phòng du lịch.\n\n' +
-      'DANH SÁCH PHÒNG HIỆN CÓ:\n' +
-      (roomContext || '(Chưa có phòng khả dụng)');
+      'Bạn là trợ lý của HD Home. Trả lời tiếng Việt, TỐI ĐA 4 câu, tối đa 3 phòng, mỗi phòng một dòng ngắn. ' +
+      'Không dùng ký hiệu **, *, ` hoặc danh sách markdown. Viết đầy đủ mỗi câu, không bỏ ngỏ ý đang viết. ' +
+      'Chỉ dùng dữ liệu phòng dưới đây; nêu tên phòng và giá, không bịa đặt. Nếu không khớp, gợi ý lọc trên trang chủ. ' +
+      'KHÔNG trả lời chủ đề ngoài đặt phòng.\n\nPHÒNG:\n' +
+      (roomContext || '(chưa có phòng)');
 
-    // Xây dựng contents cho Gemini (role: user/model)
     const contents: { role: string; parts: { text: string }[] }[] = [];
-    // System prompt đưa vào như user message đầu tiên (Gemini 1.5 hỗ trợ systemInstruction, nhưng dùng prepend đơn giản)
-    contents.push({ role: 'user', parts: [{ text: systemPrompt }] });
-    contents.push({ role: 'model', parts: [{ text: 'Đã hiểu. Tôi sẵn sàng tư vấn.' }] });
-
-    for (const h of history.slice(-8)) {
+    for (const h of history.slice(-2)) {
       contents.push({
         role: h.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: h.content }],
+        parts: [{ text: String(h.content || '').slice(0, 600) }],
       });
     }
-    contents.push({ role: 'user', parts: [{ text: message }] });
-    
-// Danh sach model thu tu uu tien: model chinh (env) -> cac model fallback
-    const primary = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-    const fallbacks = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest'];
-    const models = [primary, ...fallbacks].filter((m, i, arr) => arr.indexOf(m) === i);
+    contents.push({ role: 'user', parts: [{ text: text.slice(0, 1000) }] });
 
-    let res: Response | null = null;
-    let lastErr = '';
-    let usedModel = primary;
+    const primary = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const models = [primary, 'gemini-flash-lite-latest'].filter(
+      (m, i, arr) => arr.indexOf(m) === i,
+    );
 
-    outer: for (const model of models) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      res = null;
-      lastErr = '';
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          res = await fetch(url, {
+    let data: any = null;
+    for (const model of models) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
             body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemPrompt }] },
               contents,
-              generationConfig: { temperature: 0.7, maxOutputTokens: 600 },
+              generationConfig: { temperature: 0.3, maxOutputTokens: 512 },
             }),
-          });
-        } catch {
-          lastErr = 'Khong the ket noi toi Gemini.';
-          res = null;
+            signal: AbortSignal.timeout(6000),
+          },
+        );
+        if (res.ok) {
+          data = await res.json();
           break;
         }
-
-        if (res.ok) {
-          usedModel = model;
-          break outer;
-        }
-
-        const text = await res.text().catch(() => '');
-        lastErr = `Gemini loi (${res.status}) [${model}]: ${text.slice(0, 200)}`;
-        // Thu model khac neu qua tai / khong ton tai / loi server
-        if (res.status === 404 || res.status === 429 || res.status === 503 || res.status >= 500) {
-          await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
-          res = null;
-          continue;
-        }
-        // Loi khac (400/401/403) -> dung ngay
-        break outer;
+      } catch {
+        // Thử model dự phòng tiếp theo, không sleep để tránh cộng dồn độ trễ.
       }
     }
 
-    if (!res || !res.ok) {
-      // Tat ca model deu that bai (qua tai / khong ton tai): fallback sang che do co ban
-      // de chat van tra loi duoc thay vi bao loi.
-      const base = this.localReply(message, rooms);
-      return { reply: base + '\n\n(Luu y: AI Gemini dang qua tai/khong kha dung, dang tra loi o che do co ban.)' };
+    const candidate = data?.candidates?.[0];
+    const fromAi = !!candidate && candidate.finishReason !== 'MAX_TOKENS';
+    // Bị cắt do giới hạn token hoặc AI lỗi → dùng câu trả lời rule-based (viết trọn ý).
+    const reply = fromAi
+      ? candidate?.content?.parts?.map((p: any) => p.text).join('')?.trim() ||
+        this.localReply(text, rooms)
+      : this.localReply(text, rooms);
+
+    // Chỉ cache câu trả lời AI thành công; không cache fallback để lần sau vẫn thử lại AI.
+    if (fromAi) {
+      this.cache.set(cacheKey, { reply, at: Date.now(), rooms: toSuggestions(picked) });
+      if (this.cache.size > 200) {
+        const oldest = this.cache.keys().next().value;
+        if (oldest !== undefined) this.cache.delete(oldest);
+      }
     }
 
-    const data: any = await res.json();
-    const reply =
-      data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join('')?.trim() ||
-      'Xin loi, toi chua the tra loi luc nay. Vui long thu lai.';
+    if (userId) {
+      try {
+        await this.usersService.appendChatHistory(userId, text, reply);
+      } catch {
+        // Lưu lịch sử thất bại không ảnh hưởng câu trả lời.
+      }
+    }
 
-    return { reply };
+    return { reply, rooms: toSuggestions(picked) };
+  }
+
+  /** Lọc nhanh theo địa điểm/giá/số khách rồi mới đưa vào ngữ cảnh cho Gemini. */
+  private pickRooms(message: string, rooms: any[]): any[] {
+    const m = message.toLowerCase();
+    let picked = rooms.slice();
+
+    const place = rooms
+      .map((r) => r.address?.city || r.address?.province || '')
+      .find((c) => c && m.includes(String(c).toLowerCase()));
+    if (place) {
+      picked = picked.filter((r) => {
+        const hay = [r.address?.city, r.address?.province, ...(r.address?.aliases || [])]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase();
+        return hay.includes(String(place).toLowerCase());
+      });
+    }
+
+    const budget = m.match(/(\d+(?:[.,]\d+)?)\s*(triệu|trien|nghìn|ngàn|tr|k)(?![a-zà-ỹ])/);
+    if (budget) {
+      const value = parseFloat(budget[1].replace(',', '.'));
+      const unit = budget[2];
+      const max = unit === 'k' || unit === 'nghìn' || unit === 'ngàn'
+        ? value * 1000
+        : value * 1000000;
+      const affordable = picked.filter((r) => Number(r.pricePerNight || 0) <= max * 1.2);
+      if (affordable.length) picked = affordable;
+    }
+
+    const guestMatch = m.match(/(\d+)\s*(khách|người|nguoi)/);
+    if (guestMatch) {
+      const guests = parseInt(guestMatch[1], 10);
+      const fit = picked.filter((r) => Number(r.capacity || 0) >= guests);
+      if (fit.length) picked = fit;
+    }
+
+    return picked.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
   }
 
   /**
-   * Trả lời rule-based khi chưa có GEMINI_API_KEY — dùng dữ liệu phòng trong DB,
-   * khớp từ khóa địa điểm / giá / số khách / tiện ích để widget luôn chạy được.
+   * Trả lời rule-based khi chưa có GEMINI_API_KEY hoặc Gemini không phản hồi —
+   * dùng dữ liệu phòng trong DB để widget vẫn hữu ích.
    */
   private localReply(message: string, rooms: any[]): string {
     const m = (message || '').toLowerCase();
     const fmt = (n: number) => (n || 0).toLocaleString('vi-VN') + 'đ';
 
-    // Số khách
     const guestMatch = m.match(/(\d+)\s*(khách|người|nguoi)/);
     const guests = guestMatch ? parseInt(guestMatch[1], 10) : null;
 
-    // Ngân sách: "dưới 500k", "tầm 1 triệu", "1.000.000"
     let maxPrice: number | null = null;
     const priceMatch = m.match(/(\d+(?:[.,]\d+)?)\s*(triệu|trien|nghìn|ngàn|tr|k)(?![a-zà-ỹ])/);
     if (priceMatch) {
@@ -141,46 +232,51 @@ export class ChatService {
       if (unit === 'k' || unit === 'nghìn' || unit === 'ngàn') maxPrice = val * 1000;
       else if (unit === 'tr' || unit === 'triệu' || unit === 'trien') maxPrice = val * 1000000;
     }
-    if (/dưới|duoi|tối đa|toi da|<=/.test(m)) {
-      // giữ maxPrice nếu đã parse được
-    }
 
-    // Địa điểm: khớp city của phòng
-    const cities = Array.from(new Set(rooms.map((r) => (r.address?.city || '').trim()).filter(Boolean)));
-    const city = cities.find((c) => m.includes(c.toLowerCase())) || null;
+    const cities = Array.from(
+      new Set(rooms.map((r) => (r.address?.city || '').trim()).filter(Boolean)),
+    );
+    const city = cities.find((c) => m.includes(String(c).toLowerCase())) || null;
 
-    // Tiện ích
-    const amenityKeywords = ['wifi', 'hồ bơi', 'ho boi', 'bể bơi', 'bep', 'bếp', 'điều hòa', 'dieu hoa', 'máy lạnh', 'may lanh', 'ban công', 'ban cong', 'parking', 'đậu xe', 'dau xe'];
+    const amenityKeywords = [
+      'wifi', 'hồ bơi', 'ho boi', 'bể bơi', 'bếp', 'bep', 'điều hòa', 'dieu hoa',
+      'ban công', 'ban cong', 'đậu xe', 'dau xe',
+    ];
     const wantAmenity = amenityKeywords.find((a) => m.includes(a));
 
     let candidates = rooms.slice();
-    if (city) candidates = candidates.filter((r) => (r.address?.city || '').toLowerCase() === city.toLowerCase());
-    if (guests) candidates = candidates.filter((r) => (r.capacity || 0) >= guests);
-    if (maxPrice) candidates = candidates.filter((r) => (r.pricePerNight || 0) <= maxPrice!);
+    if (city) {
+      candidates = candidates.filter(
+        (r) => (r.address?.city || '').toLowerCase() === String(city).toLowerCase(),
+      );
+    }
+    if (guests) candidates = candidates.filter((r) => Number(r.capacity || 0) >= guests);
+    if (maxPrice) candidates = candidates.filter((r) => Number(r.pricePerNight || 0) <= maxPrice!);
     if (wantAmenity) {
-      candidates = candidates.filter((r) =>
+      candidates = candidates.filter((r: any) =>
         (r.amenities || []).some((a: string) => a.toLowerCase().includes(wantAmenity)),
       );
     }
 
-    // Sắp xếp theo rating giảm dần
-    candidates.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+    candidates.sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0));
 
     if (candidates.length === 0) {
-      // Gợi ý nới điều kiện
-      const fallback = rooms.slice().sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)).slice(0, 3);
+      const fallback = rooms
+        .slice()
+        .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+        .slice(0, 3);
       if (fallback.length === 0) {
-        return 'Hiện chưa có phòng khả dụng trong hệ thống. Bạn có thể xem danh sách trên trang chủ HD Home nhé.';
+        return 'Hiện chưa có phòng khả dụng. Bạn xem danh sách trên trang chủ HD Home nhé.';
       }
       const list = fallback
-        .map((r) => `• ${r.name} — ${r.address?.city || 'Việt Nam'} | ${fmt(r.pricePerNight)}/đêm | sức chứa ${r.capacity} khách | ★ ${r.rating ?? 5}`)
+        .map((r) => `• ${r.name} — ${r.address?.city || 'Việt Nam'} | ${fmt(r.pricePerNight)}/đêm | ★${r.rating ?? 5}`)
         .join('\n');
-      return `Tôi chưa tìm thấy phòng khớp chính xác yêu cầu của bạn. Dưới đây là một số phòng nổi bật:\n${list}\n\nBạn có thể nới điều kiện (địa điểm, giá, số khách) để tôi tư vấn chính xác hơn.`;
+      return `Tôi chưa tìm thấy phòng khớp yêu cầu. Một số phòng nổi bật:\n${list}\n\nBạn có thể nới điều kiện để tôi tư vấn kỹ hơn.`;
     }
 
     const top = candidates.slice(0, 3);
     const list = top
-      .map((r) => `• ${r.name} — ${r.address?.city || 'Việt Nam'} | ${fmt(r.pricePerNight)}/đêm | sức chứa ${r.capacity} khách | ★ ${r.rating ?? 5} (${r.totalReviews ?? 0} đánh giá)`)
+      .map((r) => `• ${r.name} — ${r.address?.city || 'Việt Nam'} | ${fmt(r.pricePerNight)}/đêm | ${r.capacity} khách | ★${r.rating ?? 5} (${r.totalReviews ?? 0} đánh giá)`)
       .join('\n');
 
     let intro = 'Dựa trên yêu cầu của bạn, đây là các phòng phù hợp:';
@@ -188,9 +284,11 @@ export class ChatService {
     if (guests && city) intro = `Phòng phù hợp cho ${guests} khách tại ${city}:`;
 
     let note = '';
-    if (top.length < candidates.length) note = `\n\n(Còn ${candidates.length - top.length} phòng khác cũng khớp — bạn có thể lọc thêm trên trang chủ.)`;
+    if (top.length < candidates.length) {
+      note = `\n\n(Còn ${candidates.length - top.length} phòng khác cũng khớp — lọc thêm trên trang chủ.)`;
+    }
     if (!process.env.GEMINI_API_KEY) {
-      note += '\n\n(Lưu ý: chat đang chạy ở chế độ cơ bản. Thêm GEMINI_API_KEY vào .env để bật AI tư vấn nâng cao.)';
+      note += '\n\n(Chat đang ở chế độ cơ bản. Thêm GEMINI_API_KEY vào .env để bật AI.)';
     }
 
     return `${intro}\n${list}${note}`;

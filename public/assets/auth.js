@@ -6,6 +6,7 @@
   'use strict';
 
   const USER_KEY = 'current_user';
+  let refreshPromise = null;
 
   function qs(name) {
     return new URLSearchParams(location.search).get(name);
@@ -82,20 +83,29 @@
 
     /** POST /auth/refresh — cấp lại access token (gọi nội bộ bởi api.js) */
     async refreshTokens() {
-      const rt = this.refreshToken();
-      if (!rt) return false;
+      // Nhiều request hết hạn cùng lúc → chỉ gọi /auth/refresh một lần.
+      if (refreshPromise) return refreshPromise;
+      refreshPromise = (async () => {
+        const rt = this.refreshToken();
+        if (!rt) return false;
+        try {
+          const res = await fetch('/auth/refresh', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refreshToken: rt }),
+          });
+          const data = await res.json();
+          if (!res.ok || data.success === false) return false;
+          this.setTokens(data.data.accessToken, data.data.refreshToken);
+          return true;
+        } catch (_) {
+          return false;
+        }
+      })();
       try {
-        const res = await fetch('/auth/refresh', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken: rt }),
-        });
-        const data = await res.json();
-        if (!res.ok || data.success === false) return false;
-        this.setTokens(data.data.accessToken, data.data.refreshToken);
-        return true;
-      } catch (_) {
-        return false;
+        return await refreshPromise;
+      } finally {
+        refreshPromise = null;
       }
     },
 
@@ -119,8 +129,14 @@
 
     /** Đường dẫn sau khi đăng nhập/đăng ký thành công */
     nextUrl() {
-      const next = qs('next');
-      return next ? next : 'index.html';
+      const next = qs('next') || '';
+      // Chỉ cho đường dẫn tương đối trong ứng dụng, chặn https:// và //evil.com
+      if (!next || /^[a-z][a-z0-9+.-]*:/i.test(next) || next.startsWith('//') || next.includes('\\')) {
+        return 'index.html';
+      }
+      const page = next.split(/[?#]/)[0];
+      const allowed = ['index.html', 'room.html', 'auth.html', 'favorites.html', 'my-bookings.html', 'profile.html', 'host.html', 'admin.html'];
+      return allowed.includes(page) ? next.replace(/^\/+/, '') : 'index.html';
     },
   };
 

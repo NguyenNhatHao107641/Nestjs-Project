@@ -41,6 +41,15 @@ export class Booking {
   @Prop({ required: true, min: 0 })
   totalPrice!: number;
 
+  @Prop({ default: 0, min: 0 })
+  basePrice!: number;
+
+  @Prop({ default: 0, min: 0 })
+  discountAmount!: number;
+
+  @Prop({ default: '' })
+  voucherCode!: string;
+
   @Prop({
     type: String,
     enum: Object.values(BookingStatus),

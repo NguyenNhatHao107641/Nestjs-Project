@@ -2,7 +2,7 @@
 
 > **Phạm vi:** schema dữ liệu (Room, Booking, Review, Favorite), CRUD phòng + lọc/phân trang,
 > đặt phòng chống trùng lịch + tính tiền, quản lý đơn, thanh toán giả lập, hủy trước 24h,
-> cron hoàn thành đơn, đánh giá tự cập nhật rating, phòng yêu thích, upload ảnh và seed **24 phòng / 48 đánh giá**.
+> cron hoàn thành đơn, đánh giá tự cập nhật rating, phòng yêu thích, upload ảnh và seed **344 phòng / 1.328 đánh giá** tại 64 tỉnh/thành.
 
 ## 1. Mục tiêu phần này
 
@@ -21,7 +21,9 @@ src/modules/bookings/*       # đặt phòng, quản lý đơn, pay/refund
 src/modules/reviews/*
 src/modules/favorites/*
 src/modules/tasks/*          # cron tự complete booking quá hạn
-src/scripts/seed.ts          # 3 users + 24 rooms + 48 reviews + 1 booking
+src/scripts/seed.ts          # 27 users + 344 rooms + 1.328 reviews + 1 booking
+src/scripts/data/provinces.ts # 64 tỉnh/thành: tọa độ Wikipedia + alias (ảnh chỉ tham khảo)
+src/scripts/data/catalog.ts   # Bộ sinh tên, mô tả, tiện ích và review có avatar
 src/utils/helpers.ts         # calculateNights(), formatCurrencyVND()
 ```
 
@@ -88,7 +90,9 @@ Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? 
 
 - `POST /reviews` (JWT), `GET /reviews/room/:roomId`, `DELETE /reviews/:id` (người viết hoặc admin).
 - Sau mỗi review: tính lại điểm trung bình → `RoomsService.updateRating()` cập nhật `rating` + `totalReviews`.
-- Dữ liệu mẫu hiện có **48 đánh giá**, mỗi phòng ít nhất 2 review, điểm 4.5–5.0.
+- Dữ liệu mẫu hiện có **1.328 đánh giá**, mỗi phòng 2–4 review, điểm 4.0–5.0. Mỗi review có tên và avatar khách thật.
+
+**Cơ chế tìm theo tên tỉnh cũ:** `address.aliases` lưu tên cũ, tên mới sau sáp nhập 2025, thủ phủ và tên không dấu. `RoomsService.findAll()` tìm trên `city`, `province`, `canonicalProvince`, `aliases` và `district`; ví dụ `?city=Quảng Nam` hoặc `?city=quang nam` đều trả về 6 phòng.
 
 ## 7. Module Favorites
 
@@ -100,8 +104,8 @@ Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? 
 
 - Kết nối MongoDB theo `.env`; xóa sạch 5 collection rồi tạo lại.
 - 3 tài khoản: admin/host/customer, mật khẩu `123456` (bcrypt).
-- **24 homestay** ở nhiều điểm đến, ảnh thật Unsplash.
-- **48 đánh giá** (mỗi phòng ≥ 2), tự cập nhật rating/totalReviews.
+- **344 homestay** tại **64 tỉnh/thành** (63 tỉnh cũ + Huế), mỗi tỉnh ít nhất 5 phòng, ảnh homestay ngẫu nhiên từ Unsplash.
+- **1.328 đánh giá** (mỗi phòng 2–4), tự cập nhật rating/totalReviews, hiển thị avatar khách thật.
 - 1 booking mẫu, trạng thái confirmed.
 - Chạy: `npm run build` → `npm run seed`. ⚠️ Seed sẽ thay toàn bộ dữ liệu hiện có.
 
@@ -128,7 +132,7 @@ Lưu ý: `findById()` populate `hostId` thành object → phải lấy `._id ?? 
 - **Filter động?** → Object query rỗng, conditionally thêm key.
 - **Rating cập nhật khi nào?** → Ngay sau khi lưu review mới.
 - **Index unique kép Favorite?** → Chống duplicate ở tầng DB.
-- **Seed trả bao nhiêu dữ liệu?** → 3 users, 24 rooms, 48 reviews, 1 booking.
+- **Seed trả bao nhiêu dữ liệu?** → 27 users (3 demo + 24 khách có avatar), 344 rooms, 1.328 reviews, 1 booking.
 
 ## 12. Ghi chú học thêm
 

@@ -179,6 +179,12 @@
     $('#tabRegister').addEventListener('click', () => switchTab('register'));
     switchTab(mode);
 
+    // Link "Đăng phòng miễn phí" từ trang chủ: ?mode=register&role=host
+    if (mode === 'register' && new URLSearchParams(location.search).get('role') === 'host') {
+      const hostRadio = document.querySelector('input[name=role][value=host]');
+      if (hostRadio) hostRadio.checked = true;
+    }
+
     // Nút hiện/ẩn mật khẩu
     document.querySelectorAll('.pw-toggle').forEach(btn => btn.addEventListener('click', () => {
       const input = document.getElementById(btn.dataset.toggle);

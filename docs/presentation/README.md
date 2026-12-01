@@ -15,7 +15,7 @@
 | Vai trò người dùng | Admin, Host (chủ nhà), Customer (khách) |
 | Tính năng chính | JWT + Refresh Token, RBAC, CRUD phòng, lọc + phân trang 12 phòng/trang, upload ảnh, đặt phòng chống trùng lịch, tính tiền, thanh toán giả lập, hủy trước 24h, cron hoàn thành đơn, đánh giá (tự cập nhật rating), phòng yêu thích, lịch trống, rate limiting, **chat AI Gemini** |
 | Frontend | Multi-page HTML tĩnh do chính NestJS phục vụ, Tailwind CDN, JS thuần; thiết kế tập trung qua `DESIGN.md`, `theme.css`, hiệu ứng `motion.js` (GSAP) |
-| Dữ liệu mẫu | **24 homestay, 48 đánh giá, 3 tài khoản, 1 đơn đặt phòng** |
+| Dữ liệu mẫu | **344 homestay tại 64 tỉnh/thành, 1.328 đánh giá có avatar, 27 tài khoản, 1 đơn đặt phòng**; tìm tên tỉnh cũ (Quảng Nam…) vẫn ra phòng |
 | Tài liệu API | Swagger `/api/docs`, GraphQL Playground `/graphql` |
 | Tài khoản demo | `admin@homestay.com`, `host@homestay.com`, `customer@homestay.com` — mật khẩu `123456` |
 | AI | Google Gemini qua `POST /chat`, key nằm trong `.env` (KHÔNG đưa lên Git) |
@@ -30,7 +30,7 @@
 | Thành viên | Phần | Trọng tâm | File chính |
 |---|---|---|---|
 | **TV1** | Kiến trúc, Auth & Bảo mật | Bootstrap, Module, Config, DB, middleware, JWT/Refresh, Users, Guards/Filters/Interceptors, Rate limit, **backend Chat Gemini** | `src/main.ts`, `app.module.ts`, `config/*`, `modules/auth`, `modules/users`, `modules/chat`, `common/*` |
-| **TV2** | Room, Booking & Nghiệp vụ cốt lõi | Schema, CRUD phòng, filter/pagination, availability, upload ảnh, booking, payment, cancellation, cron, reviews, favorites, seed 24 phòng/48 review | `entities/*`, `modules/rooms`, `bookings`, `reviews`, `favorites`, `tasks`, `scripts/seed.ts` |
+| **TV2** | Room, Booking & Nghiệp vụ cốt lõi | Schema, CRUD phòng, filter/pagination, availability, upload ảnh, booking, payment, cancellation, cron, reviews, favorites, seed 344 phòng/1.328 review tại 64 tỉnh | `entities/*`, `modules/rooms`, `bookings`, `reviews`, `favorites`, `tasks`, `scripts/seed.ts` |
 | **TV3** | Frontend & Tích hợp | 8 trang HTML, assets dùng chung, `DESIGN.md`/theme/GSAP, widget chat, GraphQL, Swagger, test, tài liệu | `public/*`, `DESIGN.md`, `modules/graphql`, `docs/*`, `test/*` |
 
 > File hướng dẫn riêng:
@@ -42,7 +42,7 @@
 
 ## 3. Lộ trình thuyết trình gợi ý (15–20 phút)
 
-1. **Giới thiệu (1 phút)** — cả nhóm: tên HD Home, mục tiêu, tech stack, 3 vai trò, 24 phòng thật.
+1. **Giới thiệu (1 phút)** — cả nhóm: tên HD Home, mục tiêu, tech stack, 3 vai trò, 344 phòng thật tại 64 tỉnh thành.
 2. **TV1 (5 phút)** — kiến trúc NestJS, luồng request, JWT + Refresh, RBAC, rate limiting, backend chat Gemini.
 3. **TV2 (7 phút)** — schema, CRUD/filter/pagination, availability, overlap booking, tính tiền, payment/cancel, cron, review, favorites, seed.
 4. **TV3 (5 phút)** — demo 3 vai trò, DESIGN.md/GSAP, auto refresh token, chat AI, GraphQL, Swagger, test.
@@ -54,7 +54,7 @@
 
 - [ ] MongoDB đang chạy (`mongod` hoặc Atlas) — kiểm tra `MONGODB_URI` trong `.env`.
 - [ ] Có `GEMINI_API_KEY` và `GEMINI_MODEL=gemini-2.5-flash` trong `.env`; **không commit `.env`**.
-- [ ] `npm run build` + `npm run seed` → 3 tài khoản, 24 phòng, 48 đánh giá, 1 đơn.
+- [ ] `npm run build` + `npm run seed` → 27 tài khoản, 344 phòng tại 64 tỉnh, 1.328 đánh giá, 1 đơn.
 - [ ] `npm run start:dev`, mở `http://localhost:3000` (nhấn Ctrl+F5 nếu giao diện cũ).
 - [ ] Mở sẵn Swagger `/api/docs` và GraphQL `/graphql`.
 - [ ] Test nhanh: đặt trùng lịch → 400 tiếng Việt.

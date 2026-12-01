@@ -9,7 +9,7 @@
   const ScrollTrigger = window.ScrollTrigger;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  if (reduceMotion || !gsap) return;
+  if (reduceMotion || !gsap || new URLSearchParams(location.search).has('shot')) return;
   if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
   const isHome = !!document.getElementById('searchForm');

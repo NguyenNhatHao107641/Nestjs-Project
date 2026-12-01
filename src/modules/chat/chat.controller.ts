@@ -11,6 +11,6 @@ export class ChatController {
   @HttpCode(200)
   @Throttle({ default: { ttl: 60_000, limit: 20 } })
   async chat(@Body() dto: ChatMessageDto) {
-    return this.chatService.reply(dto.message, dto.history || []);
+    return this.chatService.reply(dto.message, dto.history || [], dto.userId);
   }
 }

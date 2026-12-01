@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
   <script>
     tailwind.config = { darkMode: "class",
       theme: { extend: {
@@ -56,6 +57,27 @@
         <p id="statRevenue" class="mt-1.5 text-2xl font-extrabold text-emerald-600">—</p>
       </div>
     </div>
+
+    <div class="mt-6 rounded-2xl bg-white p-5 shadow-soft">
+      <p class="mb-3 text-sm font-extrabold text-slate-900">Doanh thu hệ thống theo tháng</p>
+      <canvas id="adminRevenueChart" height="90"></canvas>
+    </div>
+
+    <section class="mt-8 rounded-2xl bg-white p-5 shadow-soft">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-slate-900">Phòng chờ kiểm duyệt</h2>
+        <span id="pendingRoomsCount" class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">0</span>
+      </div>
+      <div id="pendingRooms" class="grid gap-3 sm:grid-cols-2"></div>
+    </section>
+
+    <section class="mt-8 rounded-2xl bg-white p-5 shadow-soft">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-slate-900">Mã giảm giá</h2>
+        <button id="voucherCreate" type="button" class="rounded-xl bg-brand-teal-dark px-3 py-2 text-xs font-bold text-white">Tạo mã GIAM10</button>
+      </div>
+      <div id="voucherList" class="flex flex-wrap gap-2 text-xs text-slate-600"></div>
+    </section>
 
     <!-- ══ Quản lý người dùng ══ -->
     <section class="mb-12">
@@ -269,7 +291,76 @@
         .filter(b => b.status === 'confirmed' || b.status === 'completed')
         .reduce((sum, b) => sum + (b.totalPrice || 0), 0);
       $('#statRevenue').textContent = UI.fmtVND(revenue);
+      drawAdminChart();
     }
+
+    let adminChart = null;
+    function drawAdminChart() {
+      const canvas = $('#adminRevenueChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      const now = new Date();
+      const labels = [], values = [];
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        labels.push(`${d.getMonth() + 1}/${d.getFullYear()}`);
+        values.push(allBookings
+          .filter(b => ['confirmed', 'completed'].includes(b.status) &&
+            new Date(b.checkInDate).getMonth() === d.getMonth() &&
+            new Date(b.checkInDate).getFullYear() === d.getFullYear())
+          .reduce((s, b) => s + (b.totalPrice || 0), 0));
+      }
+      if (adminChart) adminChart.destroy();
+      adminChart = new Chart(canvas, {
+        type: 'line',
+        data: { labels, datasets: [{ label: 'Doanh thu (VNĐ)', data: values, borderColor: '#0D9488', backgroundColor: 'rgba(13,148,136,.12)', fill: true, tension: .3, pointBackgroundColor: '#0D9488' }] },
+        options: { responsive: true, plugins: { legend: { labels: { boxWidth: 12 } } }, scales: { y: { beginAtZero: true, suggestedMax: 1000000, ticks: { stepSize: 250000, callback: (v) => Number(v) >= 1000000 ? (Number(v) / 1000000) + 'M' : Number(v) >= 1000 ? (Number(v) / 1000) + 'K' : String(v) } } } },
+      });
+    }
+    window.addEventListener('load', drawAdminChart);
+
+    async function loadPendingRooms() {
+      try {
+        const res = await API.get('/rooms?approvalStatus=pending&limit=48');
+        const items = res.data?.items || [];
+        $('#pendingRoomsCount').textContent = items.length;
+        $('#pendingRooms').innerHTML = items.length
+          ? items.map(r => `
+            <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3">
+              <img src="${UI.esc(UI.roomImage(r, 0))}" alt="" class="h-12 w-14 rounded-lg object-cover" />
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-xs font-bold text-slate-900">${UI.esc(r.name)}</p>
+                <p class="text-[11px] text-slate-500">${UI.esc(r.address?.city || '')}</p>
+              </div>
+              <button data-approve="${r._id}" type="button" class="approve-btn shrink-0 rounded-lg bg-brand-teal px-3 py-1.5 text-[11px] font-bold text-white">Duyệt</button>
+            </div>`).join('')
+          : '<p class="text-xs text-slate-400">Không có phòng nào chờ duyệt.</p>';
+        document.querySelectorAll('.approve-btn').forEach(btn => btn.addEventListener('click', async () => {
+          try {
+            await API.patch('/rooms/' + btn.dataset.approve + '/approve', {});
+            UI.showToast('Đã duyệt homestay');
+            await loadPendingRooms();
+          } catch (err) { UI.showToast(API.serverMessage(err), 'error'); }
+        }));
+      } catch (_) { $('#pendingRoomsCount').textContent = '—'; }
+    }
+
+    async function loadVouchers() {
+      try {
+        const res = await API.get('/bookings/vouchers');
+        const items = res.data || [];
+        $('#voucherList').innerHTML = items.map(v => `
+          <span class="rounded-full bg-brand-teal-soft px-3 py-1.5 font-bold text-brand-teal-deep ${v.active ? '' : 'opacity-50'}">
+            ${UI.esc(v.code)} · -${v.discountPercent}%${v.maxDiscount ? ' (tối đa ' + UI.fmtVND(v.maxDiscount) + ')' : ''}
+          </span>`).join('') || '<span class="text-slate-400">Chưa có mã giảm giá.</span>';
+      } catch (_) {}
+    }
+    $('#voucherCreate').addEventListener('click', async () => {
+      try {
+        await API.post('/bookings/vouchers', { code: 'GIAM10', discountPercent: 10, maxDiscount: 500000 });
+        UI.showToast('Đã tạo mã GIAM10');
+        await loadVouchers();
+      } catch (err) { UI.showToast(API.serverMessage(err), 'error'); }
+    });
 
     async function loadRoomCount() {
       try {
@@ -283,7 +374,7 @@
       await Auth.loadUser();
       if (!Auth.requireRole(['admin'], 'admin.html')) return;
       UI.renderHeader('admin');
-      await Promise.all([loadUsers(), loadBookings(), loadRoomCount()]);
+      await Promise.all([loadUsers(), loadBookings(), loadRoomCount(), loadPendingRooms(), loadVouchers()]);
     })();
   </script>
   <script src="assets/chat.js"></script>

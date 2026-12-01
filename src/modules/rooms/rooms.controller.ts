@@ -61,6 +61,27 @@ export class RoomsController {
     return this.roomsService.findAll(filter);
   }
 
+  @Get('stats')
+  @ApiOperation({ summary: 'Thống kê tổng hợp: số phòng, số đánh giá, điểm trung bình' })
+  getStats() {
+    return this.roomsService.getStats();
+  }
+
+  @Get('map')
+  @ApiOperation({ summary: 'Dữ liệu bản đồ homestay (tọa độ thật của từng địa danh)' })
+  findMap() {
+    return this.roomsService.findMapItems();
+  }
+
+  @Patch(':id/approve')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Duyệt homestay mới (Chỉ Admin)' })
+  approve(@Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
+    return this.roomsService.setApproval(id, 'approved');
+  }
+
   @Get('my-rooms')
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.HOST, UserRole.ADMIN)

@@ -1,6 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { getModelToken } from '@nestjs/mongoose';
+import { ConfigService } from '@nestjs/config';
+import { Room } from './entities/room.entity.js';
 
 describe('AppController', () => {
   let appController: AppController;
@@ -8,7 +11,14 @@ describe('AppController', () => {
   beforeEach(async () => {
     const app: TestingModule = await Test.createTestingModule({
       controllers: [AppController],
-      providers: [AppService],
+      providers: [
+        AppService,
+        {
+          provide: getModelToken(Room.name),
+          useValue: { countDocuments: vi.fn().mockReturnValue({ exec: vi.fn().mockResolvedValue(0) }) },
+        },
+        { provide: ConfigService, useValue: { get: vi.fn().mockReturnValue('') } },
+      ],
     }).compile();
 
     appController = app.get<AppController>(AppController);

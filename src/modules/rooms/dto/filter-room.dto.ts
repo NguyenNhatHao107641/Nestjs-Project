@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsEnum, IsNumber, IsOptional, IsString, Min } from 'class-validator';
+import { IsEnum, IsIn, IsNumber, IsOptional, IsString, Min, Max } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RoomType } from '../../../entities/room.entity.js';
 
@@ -40,6 +40,17 @@ export class FilterRoomDto {
   @IsString()
   keyword?: string;
 
+  @ApiPropertyOptional({ example: 'pending', description: 'Trạng thái kiểm duyệt (admin)' })
+  @IsOptional()
+  @IsString()
+  @IsIn(['approved', 'pending', 'rejected'])
+  approvalStatus?: string;
+
+  @ApiPropertyOptional({ example: 'hồ bơi,wifi', description: 'Tiện ích, phân cách bằng dấu phẩy' })
+  @IsOptional()
+  @IsString()
+  amenities?: string;
+
   @ApiPropertyOptional({ example: 1, description: 'Trang (phan trang)' })
   @IsOptional()
   @Type(() => Number)
@@ -52,6 +63,7 @@ export class FilterRoomDto {
   @Type(() => Number)
   @IsNumber()
   @Min(1)
+  @Max(48)
   limit?: number;
 
 }

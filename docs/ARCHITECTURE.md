@@ -76,11 +76,18 @@ src/
 │   └── configuration.ts             # Quản lý PORT, MONGODB_URI, JWT_SECRET, REFRESH_TOKEN
 │
 ├── scripts/                         # Script bảo trì & khởi tạo dữ liệu
-│   └── seed.ts                      # Nạp dữ liệu mẫu ban đầu vào MongoDB
+│   ├── seed.ts                      # Nạp 27 users / 344 rooms / 1.328 reviews / 1 booking
+│   └── data/
+│       ├── provinces.ts             # 64 tỉnh/thành: tọa độ, alias tên cũ/mới (ảnh chỉ tham khảo)
+│       └── catalog.ts               # Sinh tên/mô tả/giá/ảnh phòng và bình luận có avatar
 │
 └── utils/                           # Các hàm tiện ích hỗ trợ (02)
     └── helpers.ts                   # calculateNights(), formatCurrencyVND()
 ```
+
+### Dữ liệu địa danh và tìm kiếm theo tên tỉnh
+
+`Address` trong `room.entity.ts` có thêm `province`, `canonicalProvince`, `aliases` và `coordinates { lat, lng }`. Seed dùng 64 đầu địa danh từ `src/scripts/data/provinces.ts`: 63 tỉnh/thành cũ + `Huế` (tên mới từ 2025), mỗi nơi 5 homestay. `aliases` chứa tên cũ, tên tỉnh sau sáp nhập, thủ phủ và dạng không dấu nên `?city=Quảng Nam`, `?city=quang nam` hay `?city=Đà Nẵng` đều trả về cùng nhóm phòng. `RoomsService.findAll()` tìm trên cả năm trường địa chỉ và đặt điều kiện `keyword` trong `$and` để không đè `$or` của bộ lọc địa điểm.
 
 ---
 

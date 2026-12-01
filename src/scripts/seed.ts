@@ -1,12 +1,25 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import * as dotenv from 'dotenv';
+import { PROVINCES, findProvince } from './data/provinces.js';
+import {
+  GUESTS,
+  reviewComment,
+  roomAmenities,
+  roomDescription,
+  roomImages,
+  roomName,
+  roomPrice,
+  roomType,
+} from './data/catalog.js';
 dotenv.config();
 
 const mongoUri =
   process.env.MONGODB_URI ||
   process.env.MONGO_URI ||
   'mongodb://127.0.0.1:27017/homestay_booking';
+
+import { ensureIndexes } from './indexes.js';
 
 async function seed() {
   console.log('🔄 Đang kết nối MongoDB tại:', mongoUri);
@@ -26,6 +39,9 @@ async function seed() {
   await db.collection('bookings').deleteMany({});
   await db.collection('reviews').deleteMany({});
   await db.collection('favorites').deleteMany({});
+  await db.collection('vouchers').deleteMany({});
+  await ensureIndexes(db);
+  console.log('✅ Đã tạo các index MongoDB cần thiết');
 
   console.log('🌱 Đang tạo tài khoản mẫu...');
   const salt = await bcrypt.genSalt(10);
@@ -37,6 +53,7 @@ async function seed() {
     fullName: 'Quản Trị Viên Hệ Thống',
     phoneNumber: '0901111222',
     role: 'admin',
+    avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -47,6 +64,7 @@ async function seed() {
     fullName: 'Chủ Homestay Mơ Mộng',
     phoneNumber: '0903333444',
     role: 'host',
+    avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -57,6 +75,7 @@ async function seed() {
     fullName: 'Nguyễn Văn Khách',
     phoneNumber: '0905555666',
     role: 'customer',
+    avatar: 'https://randomuser.me/api/portraits/women/68.jpg',
     createdAt: new Date(),
     updatedAt: new Date(),
   });
@@ -64,6 +83,21 @@ async function seed() {
   const hostId = hostInsert.insertedId;
   const customerId = customerInsert.insertedId;
   void adminInsert;
+
+  console.log(`👥 Đang tạo ${GUESTS.length} tài khoản khách có ảnh đại diện thật...`);
+  const guestInsert = await db.collection('users').insertMany(
+    GUESTS.map((g) => ({
+      email: g.email,
+      password: passwordHash,
+      fullName: g.fullName,
+      phoneNumber: g.phoneNumber,
+      role: 'customer',
+      avatar: g.avatar,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
+  );
+  const guestIds = Object.values(guestInsert.insertedIds);
 
   console.log('🏡 Đang tạo 24 homestay mẫu từ DESIGN.md...');
   const roomsData = [
@@ -782,9 +816,91 @@ async function seed() {
   }
 ];
   const roomsResult = await db.collection('rooms').insertMany(
-    roomsData.map((room) => ({ ...room, hostId, createdAt: new Date(), updatedAt: new Date() })),
+    roomsData.map((room) => ({
+      ...room,
+      approvalStatus: 'approved',
+      hostId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
   );
   const roomIds = Object.values(roomsResult.insertedIds);
+
+  // Bổ sung tỉnh/alias/tọa độ cho 24 phòng gốc để tìm theo tên tỉnh mới vẫn ra
+  for (let idx = 0; idx < roomsData.length; idx++) {
+    const raw = roomsData[idx] as any;
+    const match =
+      findProvince(raw.address.city) ||
+      PROVINCES.find((p) =>
+        p.aliases.some((a) => a === raw.address.city || a === raw.address.district),
+      );
+    if (!match) continue;
+    await db.collection('rooms').updateOne(
+      { _id: roomIds[idx] },
+      {
+        $set: {
+          'address.province': match.name,
+          'address.canonicalProvince': match.canonical,
+          'address.aliases': match.aliases,
+          'address.coordinates': { lat: match.lat, lng: match.lng },
+        },
+      },
+    );
+  }
+
+  console.log(`🏡 Đang tạo thêm ${PROVINCES.length * 5} homestay (mỗi tỉnh 5 phòng, ảnh và tọa độ thật)...`);
+  const generatedReviews: Array<{
+    roomIndex: number;
+    customerId: any;
+    rating: number;
+    comment: string;
+  }> = [];
+  const generatedRooms = PROVINCES.flatMap((province) =>
+    Array.from({ length: 5 }, (_, i) => {
+      for (let r = 0; r < 4; r++) {
+        generatedReviews.push({
+          roomIndex: roomIds.length + PROVINCES.indexOf(province) * 5 + i,
+          customerId: guestIds[(i * 4 + r + PROVINCES.indexOf(province)) % guestIds.length],
+          rating: [5, 5, 4, 5][(i + r + province.name.length) % 4],
+          comment: reviewComment(province.capital, i * 4 + r + province.name.length),
+        });
+      }
+      return {
+        name: roomName(province, i),
+        description: roomDescription(province, i),
+        roomType: roomType(i),
+        pricePerNight: roomPrice(province, i),
+        capacity: [2, 4, 3, 6, 2][i],
+        bedroomCount: [1, 2, 2, 3, 1][i],
+        bathroomCount: [1, 1, 2, 2, 1][i],
+        amenities: roomAmenities(province, i),
+        images: roomImages(province, i),
+        address: {
+          street: `Trung tâm ${province.capital}`,
+          district: province.capital,
+          city: province.name,
+          province: province.name,
+          canonicalProvince: province.canonical,
+          aliases: province.aliases,
+          coordinates: { lat: province.lat, lng: province.lng },
+          country: 'Việt Nam',
+        },
+        status: 'available',
+        rating: 4.5,
+        totalReviews: 4,
+      };
+    }),
+  );
+  const generatedResult = await db.collection('rooms').insertMany(
+    generatedRooms.map((room) => ({
+      ...room,
+      approvalStatus: 'approved',
+      hostId,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
+  );
+  const allRoomIds = [...roomIds, ...Object.values(generatedResult.insertedIds)];
 
   console.log('📝 Đang tạo đánh giá mẫu cho từng phòng...');
   const reviewsData = [
@@ -1029,20 +1145,29 @@ async function seed() {
     "comment": "Gần đồi cát và biển, hồ bơi sạch, rất hợp kỳ nghỉ dưỡng."
   }
 ];
-  if (reviewsData.length) {
-    await db.collection('reviews').insertMany(
-      reviewsData.map((review) => ({
-        customerId,
-        roomId: roomIds[review.roomIndex],
-        rating: review.rating,
-        comment: review.comment,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })),
-    );
+  const allReviewsData = [
+    ...reviewsData.map((review) => ({
+      customerId,
+      roomId: roomIds[review.roomIndex],
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
+    ...generatedReviews.map((review) => ({
+      customerId: review.customerId,
+      roomId: allRoomIds[review.roomIndex],
+      rating: review.rating,
+      comment: review.comment,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })),
+  ];
+  if (allReviewsData.length) {
+    await db.collection('reviews').insertMany(allReviewsData);
 
     // Cập nhật điểm trung bình và số đánh giá trên từng phòng
-    for (const roomId of roomIds) {
+    for (const roomId of allRoomIds) {
       const all = await db.collection('reviews').find({ roomId }).toArray();
       const avg = all.length
         ? Number((all.reduce((sum, r) => sum + r.rating, 0) / all.length).toFixed(1))
@@ -1084,6 +1209,16 @@ async function seed() {
       updatedAt: new Date(),
     });
   }
+
+  console.log('🎟️ Đang tạo mã giảm giá mẫu...');
+  await db.collection('vouchers').insertOne({
+    code: 'GIAM10',
+    discountPercent: 10,
+    maxDiscount: 500000,
+    active: true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
 
   console.log('🎉 Seed hoàn tất!');
   console.log('----------------------------------------------------');

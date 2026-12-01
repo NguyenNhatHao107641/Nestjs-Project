@@ -6,6 +6,10 @@ export class ChatMessageDto {
   message!: string;
 
   @IsOptional()
+  @IsString()
+  userId?: string;
+
+  @IsOptional()
   @IsArray()
   history?: { role: 'user' | 'assistant'; content: string }[];
 }

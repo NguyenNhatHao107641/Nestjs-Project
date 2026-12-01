@@ -7,6 +7,7 @@ import {
   Param,
   Delete,
   UseGuards,
+  ForbiddenException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -34,7 +35,10 @@ export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Tạo tài khoản người dùng mới (Admin hoặc nội bộ)' })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({ summary: 'Tạo tài khoản người dùng mới (Chỉ Admin)' })
   @ApiResponse({ status: 201, description: 'Tạo tài khoản thành công' })
   create(@Body() createUserDto: CreateUserDto) {
     return this.usersService.create(createUserDto);
@@ -61,7 +65,13 @@ export class UsersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('access-token')
   @ApiOperation({ summary: 'Lấy chi tiết người dùng theo ID' })
-  findOne(@Param('id', ParseObjectIdPipe) id: Types.ObjectId) {
+  findOne(
+    @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
+    @CurrentUser() user: { sub: string; role: string },
+  ) {
+    if (user.role !== UserRole.ADMIN && user.sub !== id.toString()) {
+      throw new ForbiddenException('Bạn chỉ được xem thông tin của chính mình');
+    }
     return this.usersService.findById(id);
   }
 
@@ -72,8 +82,13 @@ export class UsersController {
   update(
     @Param('id', ParseObjectIdPipe) id: Types.ObjectId,
     @Body() updateUserDto: UpdateUserDto,
+    @CurrentUser() user: { sub: string; role: string },
   ) {
-    return this.usersService.update(id, updateUserDto);
+    const isAdmin = user.role === UserRole.ADMIN;
+    if (!isAdmin && user.sub !== id.toString()) {
+      throw new ForbiddenException('Bạn chỉ được cập nhật thông tin của chính mình');
+    }
+    return this.usersService.update(id, updateUserDto, isAdmin);
   }
 
   @Delete(':id')
