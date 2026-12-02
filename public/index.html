@@ -458,6 +458,8 @@
   <script src="assets/api.js"></script>
   <script src="assets/auth.js"></script>
   <script src="assets/ui.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <script src="assets/payment.js"></script>
   <script>
     const $ = (s) => document.querySelector(s);
     const $$ = (s) => [...document.querySelectorAll(s)];
@@ -481,10 +483,23 @@
     })();
 
     // ═══════════ Đã xem gần đây (lưu tại trình duyệt) ═══════════
-    (function renderRecent() {
+    (async function renderRecent() {
       let items = [];
       try { items = JSON.parse(localStorage.getItem('hd_recent') || '[]'); } catch (_) {}
       if (!items.length) return;
+
+      // Bỏ các phòng đã bị xóa khỏi localStorage (khách vẫn còn nhớ trong trình duyệt).
+      try {
+        const res = await API.get('/rooms/map', { auth: false });
+        const alive = new Set((res.data || []).map((r) => r.id));
+        const valid = items.filter((r) => alive.has(r._id));
+        if (valid.length !== items.length) {
+          localStorage.setItem('hd_recent', JSON.stringify(valid));
+        }
+        items = valid;
+      } catch (_) {}
+
+      if (!items.length) { $('#recentSection').classList.add('hidden'); return; }
       $('#recentSection').classList.remove('hidden');
       $('#recentGrid').innerHTML = items.slice(0, 4).map((r) => `
         <a href="room.html?id=${encodeURIComponent(r._id)}" class="group overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-slate-100 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
@@ -1032,7 +1047,14 @@
         $('#successDates').textContent = `${$('#fCheckIn').value} → ${$('#fCheckOut').value} (${Math.max(nights(), 1)} đêm)`;
         $('#successTotal').textContent = UI.fmtVND(b.totalPrice ?? nights() * room.pricePerNight);
         $('#successView').classList.remove('hidden');
-        UI.showToast('Đặt phòng thành công!');
+        UI.showToast('Đặt phòng thành công! Vui lòng thanh toán để xác nhận đơn.');
+        window.HDPay.show({
+          id: b._id,
+          roomName: room.name,
+          amount: b.totalPrice,
+          checkIn: $('#fCheckIn').value,
+          checkOut: $('#fCheckOut').value,
+        });
       } catch (err) {
         const box = $('#serverError');
         box.textContent = 'Lỗi: ' + API.serverMessage(err);

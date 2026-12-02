@@ -245,6 +245,8 @@
   <script src="assets/api.js"></script>
   <script src="assets/auth.js"></script>
   <script src="assets/ui.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
+  <script src="assets/payment.js"></script>
   <script>
     const $ = (s) => document.querySelector(s);
     const roomId = new URLSearchParams(location.search).get('id');
@@ -491,15 +493,23 @@
       const btn = $('#bookBtn');
       btn.disabled = true; btn.textContent = 'Đang gửi yêu cầu…';
       try {
-        await API.post('/bookings', {
+        const booked = await API.post('/bookings', {
           roomId: room._id,
           checkInDate: $('#bookCheckIn').value,
           checkOutDate: $('#bookCheckOut').value,
           totalGuests: guestState.value,
           voucherCode: $('#bookVoucher')?.value?.trim() || undefined,
         });
-        UI.showToast('Đặt phòng thành công! Đang chuyển tới đơn của bạn…');
-        setTimeout(() => location.replace('my-bookings.html'), 900);
+        UI.showToast('Đặt phòng thành công! Vui lòng thanh toán để xác nhận đơn.');
+        window.HDPay.show({
+          id: booked.data?._id,
+          roomName: room.name,
+          amount: booked.data?.totalPrice,
+          checkIn: $('#bookCheckIn').value,
+          checkOut: $('#bookCheckOut').value,
+        });
+        btn.disabled = false;
+        btn.textContent = 'Đặt phòng ngay';
       } catch (err) {
         showBanner('bookBanner', API.serverMessage(err));
         btn.disabled = false; btn.textContent = 'Đặt phòng ngay';
