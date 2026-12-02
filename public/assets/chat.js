@@ -151,8 +151,13 @@
       a.className = 'sn-room-card';
       a.href = 'room.html?id=' + encodeURIComponent(r.id);
       const img = document.createElement('img');
-      img.src = r.image || '';
-      img.alt = '';
+      if (r.image) {
+        img.src = r.image;
+        img.alt = '';
+        img.onerror = () => { img.style.display = 'none'; };
+      } else {
+        img.style.display = 'none';
+      }
       const text = document.createElement('div');
       const name = document.createElement('span');
       name.textContent = r.name;

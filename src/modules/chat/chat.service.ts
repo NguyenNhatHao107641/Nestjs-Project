@@ -59,7 +59,7 @@ export class ChatService implements OnModuleInit {
     }
     const rooms = await this.roomModel
       .find({ status: RoomStatus.AVAILABLE })
-      .select('name roomType pricePerNight capacity address amenities rating totalReviews')
+      .select('name roomType pricePerNight capacity address amenities rating totalReviews images')
       .limit(60)
       .lean()
       .exec();

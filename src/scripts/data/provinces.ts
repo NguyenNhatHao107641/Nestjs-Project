@@ -486,5 +486,11 @@ export function provinceAliases(): string[] {
 /** Tìm tỉnh theo tên đầy đủ hoặc alias, không phân biệt dấu/chữ hoa. */
 export function findProvince(value: string): ProvinceSeed | undefined {
   const key = value.trim().toLowerCase();
+  // Ưu tiên tên tỉnh / thủ phủ khớp chính xác, rồi mới tới alias.
+  // Tránh gán phòng Đà Nẵng vào Quảng Nam chỉ vì Quảng Nam có alias "Đà Nẵng".
+  const exact = PROVINCES.find((p) =>
+    [p.name, p.capital].some((x) => x.toLowerCase() === key),
+  );
+  if (exact) return exact;
   return PROVINCES.find((p) => p.aliases.some((a) => a.toLowerCase() === key));
 }

@@ -68,6 +68,10 @@
     ].join('');
 
     const guestActions = `
+      <button id="darkToggleGuest" type="button" title="Chuyển chế độ tối/sáng" aria-label="Chuyển chế độ tối/sáng"
+        class="hidden h-10 w-10 place-items-center rounded-full text-slate-600 transition-all duration-200 hover:bg-slate-100 sm:grid dark:text-slate-200 dark:hover:bg-slate-800">
+        <span id="darkToggleIcon" class="text-base">${ICON_MOON}</span>
+      </button>
       <a href="auth.html?mode=login${location.search.includes('next=') ? '&' + location.search.slice(location.search.indexOf('next=')) : ''}"
          class="hidden rounded-full px-4 py-2.5 text-sm font-semibold text-slate-700 transition-all duration-200 hover:bg-slate-100 sm:block">Đăng nhập</a>
       <a href="auth.html?mode=register"
@@ -174,13 +178,12 @@
       if (label) label.textContent = isDark ? 'Chế độ sáng' : 'Chế độ tối';
     }
     syncDarkIcon();
-    if (darkBtn) {
-      darkBtn.addEventListener('click', () => {
+    const darkButtons = document.querySelectorAll('#darkToggle, #darkToggleGuest');
+    darkButtons.forEach((btn) => btn.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
         try { localStorage.setItem('hdhome_dark', isDark ? '1' : '0'); } catch (_) {}
         syncDarkIcon();
-      });
-    }
+      }));
   }
 
   // ═══════════ Thẻ phòng dùng chung (trang chủ / dashboard) ═══════════
